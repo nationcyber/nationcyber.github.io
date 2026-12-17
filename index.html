@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NATION CYBER — 3D Action Boss Adventure & Cyber Tournament</title>
+<style>
+  :root {
+    --bg-dark: #07090d;
+    --panel: rgba(12, 16, 24, 0.92);
+    --panel-border: rgba(0, 240, 255, 0.28);
+    --cyan: #00f0ff;
+    --amber: #ff9d2e;
+    --crimson: #ff2a55;
+    --emerald: #19e68c;
+    --text: #e8eef7;
+    --muted: #8a99b0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg-dark); color: var(--text);
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* Vignette & Scanline Atmosphere */
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle at center, transparent 52%, rgba(2, 4, 8, 0.85) 100%);
+  }
+
+  /* Overlays */
+  .screen {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; background: linear-gradient(180deg, rgba(6,8,13,0.82) 0%, rgba(8,12,20,0.94) 100%);
+    backdrop-filter: blur(6px); overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+
+  .brand-tag {
+    font-size: 12px; letter-spacing: 5px; text-transform: uppercase;
+    color: var(--cyan); margin-bottom: 6px; font-weight: 700;
+  }
+  h1.title {
+    font-size: clamp(36px, 6vw, 68px); font-weight: 900; letter-spacing: 6px;
+    text-transform: uppercase;
+    background: linear-gradient(90deg, #ffffff 0%, #00f0ff 50%, #ff9d2e 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 30px rgba(0, 240, 255, 0.25);
+    margin-bottom: 6px; text-align: center;
+  }
+  .subtitle {
+    color: var(--muted); font-size: 14px; letter-spacing: 1.5px;
+    margin-bottom: 20px; text-align: center; max-width: 720px;
+  }
+
+  /* Controls & Mode Bar */
+  .setup-bar {
+    display: flex; flex-wrap: wrap; gap: 12px; justify-content: center;
+    margin-bottom: 18px; background: var(--panel); border: 1px solid var(--panel-border);
+    padding: 12px 18px; border-radius: 10px;
+  }
+  .setup-group { display: flex; flex-direction: column; gap: 5px; }
+  .setup-group label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--cyan); }
+  select, button {
+    font-family: inherit; font-size: 13px; font-weight: 700;
+    border-radius: 6px; border: 1px solid var(--panel-border);
+    background: #0e1420; color: var(--text); padding: 8px 14px; cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  select:hover, button:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.25); }
+  button.primary {
+    background: linear-gradient(135deg, #00c8d6, #0077ff);
+    border: none; color: #03070e; text-transform: uppercase; letter-spacing: 1.5px;
+    padding: 12px 26px; font-size: 14px;
+  }
+  button.primary:hover { transform: translateY(-1px); box-shadow: 0 0 22px rgba(0, 240, 255, 0.55); }
+  button.amber {
+    background: linear-gradient(135deg, #ff9d2e, #ff3b5c);
+    border: none; color: #090507; text-transform: uppercase; letter-spacing: 1.2px;
+  }
+
+  /* 6-Character Showcase Grid */
+  .roster-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+    gap: 14px; width: 100%; max-width: 1180px; margin-bottom: 18px;
+  }
+  .char-card {
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px; padding: 14px; cursor: pointer; position: relative;
+    transition: all 0.2s ease; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .char-card:hover { border-color: rgba(0, 240, 255, 0.55); transform: translateY(-2px); }
+  .char-card.selected {
+    border: 2px solid var(--cyan);
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.28), inset 0 0 18px rgba(0, 240, 255, 0.08);
+  }
+  .char-card.p2-selected {
+    border: 2px solid var(--amber);
+    box-shadow: 0 0 24px rgba(255, 157, 46, 0.3);
+  }
+  .char-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .char-name { font-size: 17px; font-weight: 800; letter-spacing: 0.5px; }
+  .char-gender {
+    font-size: 10px; padding: 2px 7px; border-radius: 4px; text-transform: uppercase;
+    background: rgba(0, 240, 255, 0.14); color: var(--cyan); font-weight: 700;
+  }
+  .char-role { font-size: 12px; color: var(--amber); font-weight: 700; margin-bottom: 6px; }
+  .char-lore { font-size: 12px; color: var(--muted); line-height: 1.4; margin-bottom: 10px; }
+  .char-ult {
+    font-size: 11px; padding: 7px 9px; border-radius: 6px;
+    background: rgba(255, 42, 85, 0.12); border: 1px solid rgba(255, 42, 85, 0.32);
+    color: #ffd6df; margin-bottom: 8px;
+  }
+  .stat-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; color: var(--muted); }
+  .bar-bg { height: 5px; background: #161d2b; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+  .bar-fill { height: 100%; background: var(--cyan); }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .hud-top {
+    position: absolute; top: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
+  }
+  .fighter-hud {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    padding: 10px 14px; border-radius: 8px; min-width: 265px;
+  }
+  .hud-row { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
+  .meter { height: 10px; background: #141a26; border-radius: 5px; overflow: hidden; margin-bottom: 6px; }
+  .meter-hp { height: 100%; background: linear-gradient(90deg, #ff2a55, #19e68c); width: 100%; transition: width 0.12s; }
+  .meter-stamina { height: 100%; background: linear-gradient(90deg, #0077ff, #00f0ff); width: 100%; }
+  .meter-ult { height: 100%; background: linear-gradient(90deg, #ff9d2e, #ff2a55); width: 0%; }
+
+  .stage-banner {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    padding: 8px 18px; border-radius: 8px; text-align: center;
+  }
+  .stage-title { font-size: 14px; font-weight: 800; color: var(--cyan); letter-spacing: 1.5px; }
+  .stage-sub { font-size: 11px; color: var(--amber); margin-top: 2px; }
+
+  /* Boss Bar */
+  #bossHud {
+    position: absolute; top: 86px; left: 50%; transform: translateX(-50%);
+    width: min(560px, 88vw); background: rgba(18, 8, 14, 0.9);
+    border: 1px solid rgba(255, 42, 85, 0.55); border-radius: 8px; padding: 8px 14px;
+  }
+  #bossName { font-size: 13px; font-weight: 800; color: #ff6b8b; letter-spacing: 1.5px; text-transform: uppercase; }
+  .boss-meter { height: 12px; background: #1f0c14; border-radius: 6px; overflow: hidden; margin-top: 4px; }
+  #bossHpFill { height: 100%; width: 100%; background: linear-gradient(90deg, #9e0028, #ff2a55, #ff9d2e); transition: width 0.1s; }
+
+  /* Combo & Center Callouts */
+  #comboBox {
+    position: absolute; right: 22px; top: 155px; text-align: right;
+  }
+  #comboCount { font-size: 34px; font-weight: 900; color: var(--amber); text-shadow: 0 0 14px rgba(255,157,46,0.6); }
+  #calloutBanner {
+    position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%);
+    font-size: clamp(22px, 4vw, 38px); font-weight: 900; letter-spacing: 3px;
+    text-transform: uppercase; color: #fff; text-shadow: 0 0 24px var(--cyan);
+    text-align: center; opacity: 0; transition: opacity 0.25s;
+  }
+
+  /* Bottom Weapon & Dialogue Bar */
+  .hud-bottom {
+    position: absolute; bottom: 14px; left: 16px; right: 16px;
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+  }
+  .weapon-pill {
+    background: var(--panel); border: 1px solid var(--panel-border);
+    padding: 9px 14px; border-radius: 8px; font-size: 12px;
+  }
+  .controls-hint {
+    background: rgba(10, 14, 22, 0.78); border: 1px solid rgba(255,255,255,0.1);
+    padding: 8px 12px; border-radius: 8px; font-size: 11px; color: var(--muted); line-height: 1.45;
+  }
+  #dialogueBox {
+    position: absolute; bottom: 86px; left: 50%; transform: translateX(-50%);
+    width: min(680px, 90vw); background: rgba(8, 12, 20, 0.94);
+    border-left: 4px solid var(--cyan); border-top: 1px solid var(--panel-border);
+    border-right: 1px solid var(--panel-border); border-bottom: 1px solid var(--panel-border);
+    padding: 12px 16px; border-radius: 6px;
+  }
+  #dialogueSpeaker { font-size: 12px; font-weight: 800; color: var(--cyan); letter-spacing: 1px; margin-bottom: 3px; }
+  #dialogueText { font-size: 13px; color: var(--text); }
+
+  /* Upgrade & Modal Cards */
+  .modal-card {
+    background: var(--panel); border: 1px solid var(--cyan);
+    border-radius: 12px; padding: 24px; max-width: 780px; width: 100%;
+    box-shadow: 0 0 40px rgba(0, 240, 255, 0.2); text-align: center;
+  }
+  .upgrade-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px; margin: 18px 0;
+  }
+  .upgrade-option {
+    background: #0d1422; border: 1px solid var(--panel-border);
+    border-radius: 8px; padding: 14px; cursor: pointer; text-align: left;
+  }
+  .upgrade-option:hover { border-color: var(--amber); background: #131c2e; }
+  .upgrade-option h4 { color: var(--amber); font-size: 14px; margin-bottom: 5px; }
+  .upgrade-option p { color: var(--muted); font-size: 12px; line-height: 1.4; }
+
+  .bracket-list {
+    display: flex; flex-direction: column; gap: 8px; margin: 16px 0; text-align: left;
+  }
+  .bracket-match {
+    background: #0d1422; border: 1px solid var(--panel-border);
+    padding: 10px 14px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 13px;
+  }
+  .top-right-btns {
+    position: fixed; top: 14px; right: 16px; z-index: 20; display: flex; gap: 8px; pointer-events: auto;
+  }
+🔊 Audio: ON
+⌂ Main Menu
+Cybernetic Dark-Arena Combat
+NATION CYBER
+Select one of 6 elite fighters. Traverse multi-zone ruined cyber-fortresses, fight through alien servant ambushes across a 20-level Story Adventure, or enter Melee & Powers 1v1 / Tournament combat.
+Game Mode
+20-Level Story Adventure (All Weapons + Ultimates)
+1v1 Single Match — Local 2P (Hands, Legs & Powers Only)
+1v1 Single Match — vs AI (Hands, Legs & Powers Only)
+8-Fighter Cyber Tournament (Hands, Legs & Powers Only)
+
+
+Difficulty
+Normal
+Hard
+Cyber Nightmare
+
+
+Starting Level (Story)
+Enter Arena ▶
+
+Click a card to select Player 1 (Blue Border)
+
+
+Stage Cleared — Cyber Ascension
+LEVEL 1 COMPLETE
+Choose one combat enhancement before advancing deeper into the sector:
+No Rifles • No Blades • Pure Martial Arts & Powers
+CYBER TOURNAMENT — QUARTERFINALS
+Win each round using punches, kicks, parries, and your unique signature power.
+Fight Next Match ▶
+
+Combat Report
+VICTORY
+Retry / Play Again
+Return to Roster
+
+
+P1100/100
+
+Stamina / Sprint100%
+
+Ultimate [Q]0%
+
+LEVEL 1 — OUTER BREACH
+Advance through the ruins and defeat all alien servants
+P2100/100
+
+Stamina100%
+
+Ultimate [M]0%
+
+
+ALIEN OVERLORD
+PHASE 1
+
+
+0 HIT
+1.0x DAMAGE
+BOSS AWAKENED
+COMMAND
+Eliminate the alien vanguard ahead.
+Combat Style: Assault Rifle
+Ammo: 30/30
+
+
+P1: WASD Move • Shift Sprint • Space/Click Attack • E Block/Parry • Q Ultimate • 1/2/3 Weapon • R Reload
+<script src="https://cloudflare.com"></script>
+<script>
+(() => {
+  // =========================================================================
+  // 1. WEB AUDIO SYNTH ENGINE (Procedural Combat & Anime Impact Cues)
+  // =========================================================================
+  const AudioEngine = {
+    ctx: null, muted: false,
+    init() {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    },
+    tone(freq, type, dur, vol = 0.14, slideTo = null) {
+      if (this.muted) return;
+      this.init();
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur);
+    },
+    noise(dur, vol = 0.14, filterFreq = 900) {
+      if (this.muted) return;
+      this.init();
+      const now = this.ctx.currentTime;
+      const bufferSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass'; filter.frequency.value = filterFreq;
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+      src.start(now);
+    },
+    shoot() { this.noise(0.07, 0.16, 1400); this.tone(240, 'sawtooth', 0.06, 0.1, 70); },
+    reload() { this.tone(520, 'triangle', 0.08, 0.1, 780); setTimeout(() => this.tone(780, 'triangle', 0.09, 0.12, 1040), 140); },
+    slash() { this.noise(0.11, 0.15, 2200); this.tone(620, 'sine', 0.11, 0.1, 180); },
+    punch() { this.tone(140, 'triangle', 0.1, 0.2, 42); this.noise(0.06, 0.12, 600); },
+    crit() { this.tone(980, 'sine', 0.12, 0.16, 1480); },
+    parry() { this.tone(1320, 'square', 0.16, 0.16, 660); this.tone(1980, 'sine', 0.22, 0.14, 1500); },
+    ultimate() { this.tone(180, 'sawtooth', 0.55, 0.22, 760); this.noise(0.45, 0.2, 500); },
+    bossRoar() { this.tone(110, 'sawtooth', 0.65, 0.24, 38); this.noise(0.55, 0.18, 280); },
+    victory() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.22, 0.14), i * 110)); },
+    defeat() { [320, 260, 190, 130].forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.25, 0.14), i * 140)); }
+  };
+
+  // =========================================================================
+  // 2. SIX MATURE REALISTIC-PROPORTIONED CHARACTERS (3 MALE, 3 FEMALE)
+  // =========================================================================
+  const CHARACTERS = [
+    {
+      id: 'kael', name: 'KAEL VANCE', gender: 'Male', role: 'Shadow Vanguard',
+      color: 0x00f0ff, armorColor: 0x18202c, hairColor: 0x11151c, skinColor: 0xd8a888,
+      ultName: 'ECLIPSE CLONE ASSAULT', ultDesc: 'Manifests dual cyber-shadow decoys & unleashes a 360° shockwave.',
+      lore: 'Ex-special ops martial master hunting the Rift Sovereign who razed Sector 9.',
+      stats: { hp: 115, speed: 1.08, power: 1.05, ultRate: 1.0 }
+    },
+    {
+      id: 'sora', name: 'SORA TAKAHASHI', gender: 'Female', role: 'Crimson Blade Duelist',
+      color: 0xff2a55, armorColor: 0x26141d, hairColor: 0x1c1218, skinColor: 0xe8bea2,
+      ultName: 'CRIMSON LOTUS NOVA', ultDesc: 'Unleashes piercing crimson energy arcs that shred enemy armor.',
+      lore: 'Heir to the cyber-forged Kurogane dojo, seeking to seal the alien breach.',
+      stats: { hp: 105, speed: 1.15, power: 1.12, ultRate: 1.05 }
+    },
+    {
+      id: 'darius', name: 'DARIUS KANE', gender: 'Male', role: 'Titan Brawler',
+      color: 0xff9d2e, armorColor: 0x231d16, hairColor: 0x0d0d0f, skinColor: 0x6e4730,
+      ultName: 'SEISMIC METEOR BREAKER', ultDesc: 'Slams the earth with cyber-gauntlets, stunning and crushing nearby foes.',
+      lore: 'Undefeated underground pit champion built for heavy close-quarters combat.',
+      stats: { hp: 135, speed: 0.96, power: 1.2, ultRate: 0.95 }
+    },
+    {
+      id: 'valeria', name: 'VALERIA CROSS', gender: 'Female', role: 'Arc-Pulse Striker',
+      color: 0x38b6ff, armorColor: 0x142230, hairColor: 0xd9c7a3, skinColor: 0xe6baa0,
+      ultName: 'VALKYRIE RAIL SURGE', ultDesc: 'Fires a high-voltage plasma beam and overcharges sprint speed.',
+      lore: 'Tactical sharpshooter and kickboxing specialist leading the Vanguard vanguard.',
+      stats: { hp: 105, speed: 1.12, power: 1.1, ultRate: 1.1 }
+    },
+    {
+      id: 'ren', name: 'REN MORITA', gender: 'Male', role: 'Storm Fist Monk',
+      color: 0x19e68c, armorColor: 0x142620, hairColor: 0x242933, skinColor: 0xdcb092,
+      ultName: 'TEMPEST SPIRIT BARRAGE', ultDesc: 'Channels rapid emerald ki-strikes and restores 25% vitality.',
+      lore: 'Disciplined martial artist combining ancient breath techniques with cyber-focus.',
+      stats: { hp: 115, speed: 1.14, power: 1.05, ultRate: 1.15 }
+    },
+    {
+      id: 'nyx', name: 'NYX SOLIS', gender: 'Female', role: 'Void Phantom',
+      color: 0xc86bff, armorColor: 0x20152b, hairColor: 0x171121, skinColor: 0x8d5b42,
+      ultName: 'SINGULARITY COLLAPSE', ultDesc: 'Implodes dark gravity energy, dealing massive critical burst damage.',
+      lore: 'Survived exposure to the alien core, turning void radiation into lethal force.',
+      stats: { hp: 110, speed: 1.1, power: 1.16, ultRate: 1.05 }
+    }
+  ];
+
+  // =========================================================================
+  // 3. 20-LEVEL STORY CAMPAIGN DATA
+  // =========================================================================
+  const BOSS_NAMES = [
+    'SKARN, HIVE STALKER', 'VEXOR, ACID SPITTER', 'KRAKEN-IX BIO-HOUND', 'GORATH, BONE CRUSHER',
+    'IRON FIST ZORG (MARTIAL DUEL)', 'SYLPH, VOID WEAVER', 'DREADNOUGHT CARAPACE', 'MANTIS PRIME',
+    'ASHEN WARLORD', 'KAIRO THE UNARMED (MARTIAL DUEL)', 'OBSIDIAN HYDRA', 'PLAGUE HERALD',
+    'CHRONO STALKER', 'TITAN JUGGERNAUT', 'GRAND MASTER DRAVEN (MARTIAL DUEL)', 'ABYSSAL ORACLE',
+    'NETHER COLOSSUS', 'ECLIPSE EXECUTIONER', 'OMEGA BEHEMOTH', 'XERATH, THE RIFT SOVEREIGN'
+  ];
+
+  const UPGRADE_POOL = [
+    { id: 'hp', title: '+30 Max Vitality & Full Heal', desc: 'Increases maximum HP by 30 and restores full health.' },
+    { id: 'dmg', title: '+18% Strike & Weapon Power', desc: 'Boosts rifle, blade, martial arts, and ultimate damage.' },
+    { id: 'spd', title: '+14% Movement & Sprint Speed', desc: 'Faster agility and quicker stamina regeneration.' },
+    { id: 'ult', title: '+25% Ultimate Charge Gain', desc: 'Fill your signature cyber-ultimate gauge much faster.' },
+    { id: 'lifesteal', title: 'Vampiric Cyber-Siphon', desc: 'Heal 4 HP on every melee hit or weak-spot critical.' },
+    { id: 'parry', title: 'Shockwave Parry', desc: 'Perfect Parries release an AoE blast that damages & stuns attackers.' }
+  ];
+
+  // =========================================================================
+  // 4. GAME STATE & DOM REFERENCES
+  // =========================================================================
+  const state = {
+    mode: 'story', // 'story' | 'pvp_local' | 'pvp_ai' | 'tournament'
+    difficulty: 'normal',
+    level: 1,
+    p1Char: CHARACTERS[0],
+    p2Char: CHARACTERS[1],
+    running: false,
+    paused: false,
+    hitStop: 0,
+    shake: 0,
+    combo: 0,
+    comboTimer: 0,
+    zoneStage: 'servants', // 'servants' | 'boss' | 'duel'
+    martialOnly: false,
+    upgrades: { hpBonus: 0, dmgMult: 1, spdMult: 1, ultMult: 1, lifesteal: false, parryBlast: false },
+    tournament: { round: 0, fighters: [], currentMatchIdx: 0 }
+  };
+
+  const els = {
+    intro: document.getElementById('introScreen'),
+    upgrade: document.getElementById('upgradeScreen'),
+    tourney: document.getElementById('tournamentScreen'),
+    end: document.getElementById('endScreen'),
+    hud: document.getElementById('hud'),
+    roster: document.getElementById('rosterGrid'),
+    modeSelect: document.getElementById('modeSelect'),
+    diffSelect: document.getElementById('diffSelect'),
+    startLevelSelect: document.getElementById('startLevelSelect'),
+    selectHint: document.getElementById('selectHint')
+  };
+
+  // Populate Level 1..20 dropdown
+  for (let i = 1; i <= 20; i++) {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `Level ${i}${i % 5 === 0 ? ' (Martial Duel / Boss)' : ''}`;
+    els.startLevelSelect.appendChild(opt);
+  }
+
+  // Render 6-Character Showcase Cards
+  function renderRoster() {
+    els.roster.innerHTML = '';
+    const isLocal2P = els.modeSelect.value === 'pvp_local';
+    els.selectHint.textContent = isLocal2P
+      ? 'Local 2P Mode: Click to set Player 1 (Blue) & Shift+Click to set Player 2 (Amber)'
+      : 'Click a card to select your fighter';
+
+    CHARACTERS.forEach(c => {
+      const card = document.createElement('div');
+      card.className = 'char-card' +
+        (state.p1Char.id === c.id ? ' selected' : '') +
+        (isLocal2P && state.p2Char.id === c.id ? ' p2-selected' : '');
+      card.innerHTML = `
+        <div>
+          <div class="char-header">
+            <span class="char-name">${c.name}</span>
+            <span class="char-gender">${c.gender}</span>
+          </div>
+          <div class="char-role">${c.role}</div>
+          <div class="char-lore">${c.lore}</div>
+ULTIMATE: ${c.ultName}${c.ultDesc}
+
+
+Vitality
+Power
+Agility
+Cyber Charge
+
+`;
+card.onclick = (e) => {
+AudioEngine.tone(640, 'sine', 0.06, 0.08);
+if (isLocal2P && e.shiftKey) state.p2Char = c;
+else if (isLocal2P && state.p1Char.id === c.id) state.p2Char = c;
+else state.p1Char = c;
+renderRoster();
+};
+els.roster.appendChild(card);
+});
+}
+els.modeSelect.onchange = renderRoster;
+renderRoster();
+// =========================================================================
+// 5. THREE.JS 3D SCENE, GRITTY DARK-ARENA LIGHTING & REALISTIC MODELS
+// =========================================================================
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x06080e);
+scene.fog = new THREE.FogExp2(0x070a12, 0.016);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 260);
+window.addEventListener('resize', () => {
+camera.aspect = window.innerWidth / window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth, window.innerHeight);
+});
+// Dramatic God of War / Dark Souls + Cyber Rim Lighting
+const hemiLight = new THREE.HemisphereLight(0x3a5070, 0x120d0a, 0.75);
+scene.add(hemiLight);
+const dirLight = new THREE.DirectionalLight(0xffe4c4, 1.35);
+dirLight.position.set(28, 48, 22);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.near = 2;
+dirLight.shadow.camera.far = 160;
+const d = 55;
+dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+scene.add(dirLight);
+const rimLight = new THREE.DirectionalLight(0x00f0ff, 0.7);
+rimLight.position.set(-30, 20, -40);
+scene.add(rimLight);
+// Build Multi-Zone Ruined Cyber-Fortress Arena (Courtyard -> Bridge -> Boss Sanctum)
+const worldGroup = new THREE.Group();
+scene.add(worldGroup);
+const pillars = [];
+const torchLights = [];
+function buildArena() {
+while (worldGroup.children.length) worldGroup.remove(worldGroup.children[0]);
+pillars.length = 0;
+torchLights.length = 0;
+// Ground floor (long multi-zone corridor + sanctum: Z from +25 to -115)
+const groundGeo = new THREE.BoxGeometry(44, 2, 150);
+const groundMat = new THREE.MeshStandardMaterial({
+color: 0x181c24, roughness: 0.85, metalness: 0.25
+});
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.position.set(0, -1, -45);
+ground.receiveShadow = true;
+worldGroup.add(ground);
+// Cyber Runic Floor Strip leading toward Boss Sanctum
+const stripGeo = new THREE.PlaneGeometry(3.2, 138);
+const stripMat = new THREE.MeshStandardMaterial({
+color: 0x00f0ff, emissive: 0x007799, emissiveIntensity: 0.55, roughness: 0.4
+});
+const strip = new THREE.Mesh(stripGeo, stripMat);
+strip.rotation.x = -Math.PI / 2;
+strip.position.set(0, 0.02, -45);
+worldGroup.add(strip);
+// Outer Fortress Walls
+const wallMat = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.9, metalness: 0.2 });
+const leftWall = new THREE.Mesh(new THREE.BoxGeometry(3, 14, 150), wallMat);
+leftWall.position.set(-22, 6, -45); leftWall.receiveShadow = true;
+const rightWall = new THREE.Mesh(new THREE.BoxGeometry(3, 14, 150), wallMat);
+rightWall.position.set(22, 6, -45); rightWall.receiveShadow = true;
+const backWall = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 3), wallMat);
+backWall.position.set(0, 7, -120);
+const frontWall = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 3), wallMat);
+frontWall.position.set(0, 7, 30);
+worldGroup.add(leftWall, rightWall, backWall, frontWall);
+// Destructible Cover Pillars & Brazier Torches along the multi-zone route
+const pillarPositions = [
+[-8, 4], [8, 4], [-10, -18], [10, -18],
+[-7, -42], [7, -42], [-11, -68], [11, -68], [-9, -92], [9, -92]
+];
+pillarPositions.forEach(([px, pz], idx) => {
+const pMesh = new THREE.Mesh(
+new THREE.BoxGeometry(2.6, 5.2, 2.6),
+new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.78, metalness: 0.3 })
+);
+pMesh.position.set(px, 2.6, pz);
+pMesh.castShadow = true; pMesh.receiveShadow = true;
+worldGroup.add(pMesh);
+pillars.push({ mesh: pMesh, x: px, z: pz, hp: 90, destroyed: false });
+if (idx % 2 === 0) {
+const brazier = new THREE.PointLight(0xff7b29, 1.8, 22);
+brazier.position.set(px * 1.45, 5.8, pz);
+worldGroup.add(brazier);
+torchLights.push(brazier);
+}
+});
+// Boss Sanctum Gate Arch at Z = -55
+const archMat = new THREE.MeshStandardMaterial({
+color: 0x1c2230, emissive: 0x00f0ff, emissiveIntensity: 0.18, roughness: 0.5
+});
+const gateL = new THREE.Mesh(new THREE.BoxGeometry(3, 12, 3), archMat);
+gateL.position.set(-12, 6, -55);
+const gateR = new THREE.Mesh(new THREE.BoxGeometry(3, 12, 3), archMat);
+gateR.position.set(12, 6, -55);
+const gateTop = new THREE.Mesh(new THREE.BoxGeometry(28, 2.5, 3.5), archMat);
+gateTop.position.set(0, 12.5, -55);
+worldGroup.add(gateL, gateR, gateTop);
+}
+buildArena();
+// =========================================================================
+// 6. MATURE REALISTIC HUMANOID & ALIEN MONSTER MODEL BUILDERS
+// =========================================================================
+function createHumanoidMesh(charData, scale = 1.32) {
+const root = new THREE.Group();
+const skinMat = new THREE.MeshStandardMaterial({ color: charData.skinColor, roughness: 0.55 });
+const armorMat = new THREE.MeshStandardMaterial({ color: charData.armorColor, roughness: 0.45, metalness: 0.55 });
+const accentMat = new THREE.MeshStandardMaterial({
+color: charData.color, emissive: charData.color, emissiveIntensity: 0.45, roughness: 0.3
+});
+const hairMat = new THREE.MeshStandardMaterial({ color: charData.hairColor, roughness: 0.7 });
+// Torso (realistic adult proportions: ~7.5 heads tall)
+const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.05, 0.38), armorMat);
+torso.position.y = 1.45; torso.castShadow = true;
+root.add(torso);
+// Cyber Chest Core
+const core = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.41), accentMat);
+core.position.y = 1.58;
+root.add(core);
+// Head (proportional adult head)
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.44, 0.4), skinMat);
+head.position.y = 2.24; head.castShadow = true;
+root.add(head);
+// Hair / Visor Band
+const hair = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.24, 0.44), hairMat);
+hair.position.y = 2.42;
+root.add(hair);
+const visor = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.08, 0.42), accentMat);
+visor.position.y = 2.28;
+root.add(visor);
+// Arms & Legs with pivots for animation
+const armGeo = new THREE.BoxGeometry(0.22, 0.88, 0.22);
+const leftArm = new THREE.Mesh(armGeo, skinMat);
+leftArm.position.set(-0.5, 1.48, 0); leftArm.castShadow = true;
+const rightArm = new THREE.Mesh(armGeo, skinMat);
+rightArm.position.set(0.5, 1.48, 0); rightArm.castShadow = true;
+// Rifle & Katana attached to right arm (toggled by active weapon)
+const rifle = new THREE.Mesh(
+new THREE.BoxGeometry(0.1, 0.14, 0.95),
+new THREE.MeshStandardMaterial({ color: 0x222834, metalness: 0.8, roughness: 0.25 })
+);
+rifle.position.set(0, -0.35, -0.38);
+rightArm.add(rifle);
+const katana = new THREE.Mesh(
+new THREE.BoxGeometry(0.05, 0.08, 1.35),
+accentMat
+);
+katana.position.set(0, -0.35, -0.58);
+katana.visible = false;
+rightArm.add(katana);
+const legGeo = new THREE.BoxGeometry(0.25, 0.95, 0.26);
+const leftLeg = new THREE.Mesh(legGeo, armorMat);
+leftLeg.position.set(-0.2, 0.48, 0); leftLeg.castShadow = true;
+const rightLeg = new THREE.Mesh(legGeo, armorMat);
+rightLeg.position.set(0.2, 0.48, 0); rightLeg.castShadow = true;
+root.add(leftArm, rightArm, leftLeg, rightLeg);
+root.scale.setScalar(scale);
+return { root, leftArm, rightArm, leftLeg, rightLeg, rifle, katana, torso, head };
+}
+function createAlienMesh(isBoss, level, martialOnly) {
+const root = new THREE.Group();
+const scale = isBoss ? 2.55 : 1.38;
+const hue = ((level * 37) % 360) / 360;
+const bodyColor = new THREE.Color().setHSL(hue, 0.65, isBoss ? 0.22 : 0.28);
+const glowColor = new THREE.Color().setHSL((hue + 0.45) % 1, 0.95, 0.55);
+const chitinMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.42, metalness: 0.45 });
+const glowMat = new THREE.MeshStandardMaterial({
+color: glowColor, emissive: glowColor, emissiveIntensity: 0.85, roughness: 0.2
+});
+const torso = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 0.68), chitinMat);
+torso.position.y = 1.5; torso.castShadow = true;
+root.add(torso);
+// Glowing Weak-Spot Core (Bonus critical damage when struck)
+const weakSpot = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 14), glowMat);
+weakSpot.position.set(0, 1.65, 0.34);
+root.add(weakSpot);
+const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.5, 0.62), chitinMat);
+head.position.set(0, 2.42, 0.12); head.castShadow = true;
+root.add(head);
+// Horns / Mandibles
+const hornGeo = new THREE.ConeGeometry(0.12, 0.55, 6);
+const hornL = new THREE.Mesh(hornGeo, glowMat);
+hornL.position.set(-0.28, 2.75, 0.1); hornL.rotation.z = 0.35;
+const hornR = new THREE.Mesh(hornGeo, glowMat);
+hornR.position.set(0.28, 2.75, 0.1); hornR.rotation.z = -0.35;
+root.add(hornL, hornR);
+const armGeo = new THREE.BoxGeometry(0.32, 1.15, 0.32);
+const leftArm = new THREE.Mesh(armGeo, chitinMat);
+leftArm.position.set(-0.74, 1.48, 0);
+const rightArm = new THREE.Mesh(armGeo, chitinMat);
+rightArm.position.set(0.74, 1.48, 0);
+const legGeo = new THREE.BoxGeometry(0.34, 1.0, 0.36);
+const leftLeg = new THREE.Mesh(legGeo, chitinMat);
+leftLeg.position.set(-0.28, 0.5, 0);
+const rightLeg = new THREE.Mesh(legGeo, chitinMat);
+rightLeg.position.set(0.28, 0.5, 0);
+root.add(leftArm, rightArm, leftLeg, rightLeg);
+root.scale.setScalar(scale);
+return { root, leftArm, rightArm, leftLeg, rightLeg, weakSpot, scale };
+}
+// =========================================================================
+// 7. ENTITIES, PROJECTILES, TELEGRAPHED SHOCKWAVES & PICKUPS
+// =========================================================================
+let player = null;
+let player2 = null;
+let enemies = [];
+let projectiles = [];
+let shockwaves = [];
+let pickups = [];
+let particles = [];
+function clearEntities() {
+[player, player2].forEach(p => { if (p && p.rig) scene.remove(p.rig.root); });
+enemies.forEach(e => scene.remove(e.rig.root));
+projectiles.forEach(b => scene.remove(b.mesh));
+shockwaves.forEach(s => scene.remove(s.mesh));
+pickups.forEach(pk => scene.remove(pk.mesh));
+particles.forEach(pt => scene.remove(pt.mesh));
+player = null; player2 = null;
+enemies = []; projectiles = []; shockwaves = []; pickups = []; particles = [];
+}
+function spawnParticles(pos, colorHex, count = 14, speed = 7) {
+const geo = new THREE.BoxGeometry(0.16, 0.16, 0.16);
+const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+for (let i = 0; i < count; i++) {
+const m = new THREE.Mesh(geo, mat);
+m.position.copy(pos);
+scene.add(m);
+particles.push({
+mesh: m,
+vel: new THREE.Vector3((Math.random() - 0.5) * speed, Math.random() * speed * 0.8 + 1.5, (Math.random() - 0.5) * speed),
+life: 0.45 + Math.random() * 0.25
+});
+}
+}
+function spawnPickup(pos, type) {
+const color = type === 'hp' ? 0x19e68c : 0x00f0ff;
+const mesh = new THREE.Mesh(
+new THREE.OctahedronGeometry(0.45, 0),
+new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.8 })
+);
+mesh.position.set(pos.x, 1.0, pos.z);
+scene.add(mesh);
+pickups.push({ mesh, type, bob: Math.random() * 6 });
+}
+function createFighter(charData, isP2 = false) {
+const rig = createHumanoidMesh(charData, 1.32);
+rig.root.position.set(isP2 ? 4 : -4, 0, isP2 ? -10 : 16);
+scene.add(rig.root);
+const maxHp = Math.round(charData.stats.hp + (isP2 ? 0 : state.upgrades.hpBonus));
+return {
+isP2, char: charData, rig,
+pos: rig.root.position,
+yaw: isP2 ? 0 : Math.PI,
+hp: maxHp, maxHp,
+stamina: 100,
+ult: 0,
+weapon: state.martialOnly ? 'martial' : 'rifle', // 'rifle' | 'sword' | 'martial'
+ammo: 30, maxAmmo: 30, reloading: 0,
+attackCd: 0, blocking: false, blockTime: 0,
+stunTimer: 0, animTime: 0, kickToggle: false
+};
+}
+function setFighterWeapon(f, mode) {
+if (state.martialOnly && mode !== 'martial') {
+showCallout('MARTIAL ARTS & POWERS ONLY!');
+return;
+}
+f.weapon = mode;
+f.rig.rifle.visible = (mode === 'rifle');
+f.rig.katana.visible = (mode === 'sword');
+updateHUD();
+}
+function spawnServantWave(level) {
+state.zoneStage = 'servants';
+const diffMult = state.difficulty === 'nightmare' ? 1.45 : state.difficulty === 'hard' ? 1.2 : 1.0;
+const count = Math.min(7, 3 + Math.floor(level / 3));
+for (let i = 0; i < count; i++) {
+const rig = createAlienMesh(false, level, state.martialOnly);
+const laneZ = -12 - i * 9;
+const laneX = ((i % 2 === 0) ? -1 : 1) * (4 + (i % 3) * 3);
+rig.root.position.set(laneX, 0, laneZ);
+scene.add(rig.root);
+const hp = Math.round((85 + level * 18) * diffMult);
+enemies.push({
+isBoss: false, name: 'Alien Servant', rig, pos: rig.root.position,
+hp, maxHp: hp, speed: 5.2 + Math.min(2.5, level * 0.1),
+attackCd: 1.0 + Math.random(), phase: 1, animTime: Math.random() * 5, stun: 0
+});
+}
+showDialogue('COMMAND', Level ${level}: Advance through the ruins and eliminate ${count} Alien Servants before the Boss Sanctum!);
+}
+function spawnBoss(level) {
+state.zoneStage = 'boss';
+AudioEngine.bossRoar();
+state.shake = 0.45;
+const diffMult = state.difficulty === 'nightmare' ? 1.55 : state.difficulty === 'hard' ? 1.25 : 1.0;
+const bossName = BOSS_NAMES[(level - 1) % BOSS_NAMES.length];
+const rig = createAlienMesh(true, level, state.martialOnly);
+rig.root.position.set(0, 0, -76);
+scene.add(rig.root);
+const hp = Math.round((520 + level * 115) * diffMult);
+enemies.push({
+isBoss: true, name: bossName, rig, pos: rig.root.position,
+hp, maxHp: hp, speed: 6.4 + Math.min(2.6, level * 0.12),
+attackCd: 1.2, specialCd: 4.5, phase: 1, animTime: 0, stun: 0
+});
+document.getElementById('bossHud').classList.remove('hidden');
+document.getElementById('bossName').textContent = ${bossName} — PHASE 1;
+showCallout(BOSS AWAKENED: ${bossName});
+if (level === 20) {
+showDialogue(bossName, 'You have reached the Rift Core. Witness the annihilation of Nation Cyber!');
+} else if (state.martialOnly) {
+showDialogue(bossName, 'Put away your guns and blades. Face me with fists, legs, and raw spirit!');
+}
+}
+// =========================================================================
+// 8. COMBAT ACTIONS (Rifle, Katana, Hands & Legs, Block/Parry, Ultimates)
+// =========================================================================
+function showCallout(text) {
+const el = document.getElementById('calloutBanner');
+el.textContent = text;
+el.style.opacity = '1';
+clearTimeout(el._t);
+el._t = setTimeout(() => { el.style.opacity = '0'; }, 1500);
+}
+function showDialogue(speaker, text) {
+const box = document.getElementById('dialogueBox');
+document.getElementById('dialogueSpeaker').textContent = speaker;
+document.getElementById('dialogueText').textContent = text;
+box.classList.remove('hidden');
+clearTimeout(box._t);
+box._t = setTimeout(() => box.classList.add('hidden'), 4600);
+}
+function registerComboHit(f, dmg, isCrit = false) {
+if (!f.isP2) {
+state.combo++;
+state.comboTimer = 3.2;
+if (state.upgrades.lifesteal) f.hp = Math.min(f.maxHp, f.hp + 4);
+}
+const chargeGain = (isCrit ? 16 : 9) * f.char.stats.ultRate * (f.isP2 ? 1 : state.upgrades.ultMult);
+f.ult = Math.min(100, f.ult + chargeGain);
+}
+function performAttack(f) {
+if (f.attackCd > 0 || f.stunTimer > 0 || f.blocking) return;
+const powerMult = f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult) * (1 + Math.min(0.6, state.combo * 0.02));
+const forward = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
+if (f.weapon === 'rifle' && !state.martialOnly) {
+if (f.reloading > 0) return;
+if (f.ammo <= 0) {
+f.reloading = 1.15;
+AudioEngine.reload();
+return;
+}
+f.ammo--;
+f.attackCd = 0.14;
+AudioEngine.shoot();
+const bMesh = new THREE.Mesh(
+new THREE.SphereGeometry(0.16, 8, 8),
+new THREE.MeshBasicMaterial({ color: f.char.color })
+);
+bMesh.position.copy(f.pos).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(forward, 1.1);
+scene.add(bMesh);
+projectiles.push({
+mesh: bMesh, vel: forward.clone().multiplyScalar(46),
+owner: f, dmg: Math.round(18 * powerMult), life: 1.4
+});
+if (f.ammo === 0) { f.reloading = 1.15; AudioEngine.reload(); }
+} else if (f.weapon === 'sword' && !state.martialOnly) {
+f.attackCd = 0.32;
+f.rig.rightArm.rotation.x = -1.9;
+AudioEngine.slash();
+spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)).addScaledVector(forward, 1.6), f.char.color, 10, 6);
+applyMeleeHit(f, 4.4, Math.round(36 * powerMult), true);
+} else {
+// Hand-to-Hand Martial Arts (Alternating Punches & Spinning Kicks)
+f.attackCd = 0.26;
+f.kickToggle = !f.kickToggle;
+if (f.kickToggle) {
+f.rig.rightLeg.rotation.x = -1.65;
+} else {
+f.rig.leftArm.rotation.x = -1.65;
+}
+AudioEngine.punch();
+spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)).addScaledVector(forward, 1.3), f.char.color, 8, 5);
+applyMeleeHit(f, 3.6, Math.round(30 * powerMult), false);
+}
+}
+function applyMeleeHit(attacker, range, dmg, isBlade) {
+const forward = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw));
+const targets = state.mode === 'story' ? enemies : [attacker.isP2 ? player : player2];
+targets.forEach(t => {
+if (!t || t.hp <= 0) return;
+const toTarget = new THREE.Vector3().subVectors(t.pos, attacker.pos);
+const dist = toTarget.length();
+if (dist <= range + (t.isBoss ? 1.6 : 0.4)) {
+toTarget.normalize();
+if (forward.dot(toTarget) > 0.25) {
+dealDamageToTarget(attacker, t, dmg, isBlade);
+}
+}
+});
+}
+function dealDamageToTarget(attacker, target, dmg, isCrit = false) {
+// Check PvP Block / Perfect Parry
+if (target.char && target.blocking) {
+const isParry = target.blockTime < 0.28;
+if (isParry) {
+AudioEngine.parry();
+state.hitStop = 0.07;
+state.shake = 0.35;
+attacker.stunTimer = 1.25;
+target.ult = Math.min(100, target.ult + 22);
+spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x00f0ff, 20, 9);
+showCallout('PERFECT PARRY!');
+return;
+} else {
+dmg = Math.round(dmg * 0.25);
+AudioEngine.punch();
+}
+}
+const finalDmg = isCrit ? Math.round(dmg * 1.35) : dmg;
+target.hp = Math.max(0, target.hp - finalDmg);
+registerComboHit(attacker, finalDmg, isCrit);
+spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), isCrit ? 0xff9d2e : attacker.char.color, isCrit ? 16 : 9, 7);
+if (isCrit || finalDmg >= 45) {
+AudioEngine.crit();
+state.hitStop = 0.04;
+state.shake = Math.min(0.45, state.shake + 0.18);
+}
+if (target.isBoss && target.phase === 1 && target.hp <= target.maxHp * 0.5) {
+target.phase = 2;
+target.speed *= 1.25;
+AudioEngine.bossRoar();
+state.shake = 0.5;
+document.getElementById('bossName').textContent = ${target.name} — ENRAGED PHASE 2;
+showCallout('BOSS ENRAGED!');
+}
+}
+function triggerUltimate(f) {
+if (f.ult < 100 || f.stunTimer > 0) return;
+f.ult = 0;
+AudioEngine.ultimate();
+state.hitStop = 0.08;
+state.shake = 0.55;
+showCallout(${f.char.name}: ${f.char.ultName}!);
+const center = f.pos.clone().add(new THREE.Vector3(0, 1.5, 0));
+spawnParticles(center, f.char.color, 36, 14);
+// Expanding Cyber Shockwave Ring
+const ring = new THREE.Mesh(
+new THREE.RingGeometry(0.6, 1.4, 32),
+new THREE.MeshBasicMaterial({ color: f.char.color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+);
+ring.rotation.x = -Math.PI / 2;
+ring.position.set(f.pos.x, 0.15, f.pos.z);
+scene.add(ring);
+shockwaves.push({ mesh: ring, radius: 1, maxRadius: 13, owner: f, life: 0.55 });
+// Character-specific bonus effects
+if (f.char.id === 'ren') f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * 0.25));
+if (f.char.id === 'valeria') f.stamina = 100;
+const ultDmg = Math.round(135 * f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult));
+const targets = state.mode === 'story' ? enemies : [f.isP2 ? player : player2];
+targets.forEach(t => {
+if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 13.5) {
+dealDamageToTarget(f, t, ultDmg, true);
+}
+});
+}
+// =========================================================================
+// 9. INPUT HANDLING (P1 + Local P2 Shared Controls)
+// =========================================================================
+const keys = {};
+window.addEventListener('keydown', (e) => {
+keys[e.code] = true;
+if (!state.running) return;
+// Player 1 Actions
+if (e.code === 'Space') performAttack(player);
+if (e.code === 'KeyQ') triggerUltimate(player);
+if (e.code === 'KeyR' && player.weapon === 'rifle' && player.ammo < player.maxAmmo) {
+player.reloading = 1.15; AudioEngine.reload();
+}
+if (e.code === 'Digit1') setFighterWeapon(player, 'rifle');
+if (e.code === 'Digit2') setFighterWeapon(player, 'sword');
+if (e.code === 'Digit3') setFighterWeapon(player, 'martial');
+// Player 2 Actions (Local 2P)
+if (player2 && state.mode === 'pvp_local') {
+if (e.code === 'Enter' || e.code === 'Numpad0') performAttack(player2);
+if (e.code === 'KeyM') triggerUltimate(player2);
+}
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+canvas.addEventListener('mousedown', () => { if (state.running && player) performAttack(player); });
+// =========================================================================
+// 10. MATCH & CAMPAIGN FLOW (Story, 1v1, 8-Fighter Tournament)
+// =========================================================================
+function startStoryLevel(lvl) {
+state.level = lvl;
+state.martialOnly = (lvl % 5 === 0 && lvl < 20);
+clearEntities();
+buildArena();
+player = createFighter(state.p1Char, false);
+document.getElementById('p2Hud').classList.add('hidden');
+document.getElementById('bossHud').classList.add('hidden');
+document.getElementById('stageTitle').textContent = LEVEL ${lvl} / 20 — ${state.martialOnly ? 'MARTIAL ARTS DUEL' : 'SECTOR ASSAULT'};
+document.getElementById('stageSub').textContent = state.martialOnly
+? 'Weapons Locked! Hands, Legs & Signature Powers Only'
+: 'Clear Alien Servants and defeat the Sector Boss';
+spawnServantWave(lvl);
+state.running = true;
+els.hud.classList.remove('hidden');
+}
+function startPvPMatch(c1, c2, isAI, titleLabel) {
+state.martialOnly = true;
+clearEntities();
+buildArena();
+player = createFighter(c1, false);
+player2 = createFighter(c2, true);
+player2.isAI = isAI;
+document.getElementById('p2Hud').classList.remove('hidden');
+document.getElementById('bossHud').classList.add('hidden');
+document.getElementById('stageTitle').textContent = titleLabel;
+document.getElementById('stageSub').textContent = 'Hands, Legs & Signature Powers Only — No Rifles or Blades';
+showCallout('FIGHT!');
+state.running = true;
+els.hud.classList.remove('hidden');
+}
+function initTournament() {
+const pool = [...CHARACTERS, CHARACTERS[0], CHARACTERS[2]].sort(() => Math.random() - 0.5);
+if (!pool.includes(state.p1Char)) pool[0] = state.p1Char;
+state.tournament = { round: 1, fighters: pool, currentMatchIdx: 0 };
+showTournamentBracket();
+}
+function showTournamentBracket() {
+state.running = false;
+els.hud.classList.add('hidden');
+els.tourney.classList.remove('hidden');
+const roundNames = { 1: 'QUARTERFINALS', 2: 'SEMIFINALS', 3: 'GRAND FINAL' };
+document.getElementById('tourneyRoundTitle').textContent = CYBER TOURNAMENT — ${roundNames[state.tournament.round]};
+const list = document.getElementById('bracketList');
+list.innerHTML = '';
+const f = state.tournament.fighters;
+for (let i = 0; i < f.length; i += 2) {
+const div = document.createElement('div');
+div.className = 'bracket-match';
+const isUser = (f[i].id === state.p1Char.id || f[i + 1].id === state.p1Char.id);
+div.innerHTML = <span>${f[i].name} vs ${f[i + 1].name}</span><span style="color:${isUser ? '#00f0ff' : '#8a99b0'}">${isUser ? 'YOUR MATCH' : 'CPU BOUT'}</span>;
+list.appendChild(div);
+}
+}
+document.getElementById('nextTourneyMatchBtn').onclick = () => {
+els.tourney.classList.add('hidden');
+const f = state.tournament.fighters;
+const userIdx = f.findIndex(x => x.id === state.p1Char.id);
+const oppIdx = (userIdx % 2 === 0) ? userIdx + 1 : userIdx - 1;
+startPvPMatch(state.p1Char, f[oppIdx], true, TOURNAMENT ROUND ${state.tournament.round});
+};
+function advanceTournament() {
+const f = state.tournament.fighters;
+const nextRound = [];
+for (let i = 0; i < f.length; i += 2) {
+if (f[i].id === state.p1Char.id || f[i + 1].id === state.p1Char.id) {
+nextRound.push(state.p1Char);
+} else {
+nextRound.push(Math.random() > 0.5 ? f[i] : f[i + 1]);
+}
+}
+if (nextRound.length === 1) {
+endMatchScreen('TOURNAMENT CHAMPION!', ${state.p1Char.name} conquered the Nation Cyber Martial Tournament!);
+} else {
+state.tournament.round++;
+state.tournament.fighters = nextRound;
+showTournamentBracket();
+}
+}
+function showUpgradeScreen() {
+state.running = false;
+els.hud.classList.add('hidden');
+els.upgrade.classList.remove('hidden');
+document.getElementById('upgradeTitle').textContent = LEVEL ${state.level} COMPLETE;
+const grid = document.getElementById('upgradeGrid');
+grid.innerHTML = '';
+const picks = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+picks.forEach(u => {
+const card = document.createElement('div');
+card.className = 'upgrade-option';
+card.innerHTML = <h4>${u.title}</h4><p>${u.desc}</p>;
+card.onclick = () => {
+AudioEngine.victory();
+if (u.id === 'hp') state.upgrades.hpBonus += 30;
+if (u.id === 'dmg') state.upgrades.dmgMult += 0.18;
+if (u.id === 'spd') state.upgrades.spdMult += 0.14;
+if (u.id === 'ult') state.upgrades.ultMult += 0.25;
+if (u.id === 'lifesteal') state.upgrades.lifesteal = true;
+if (u.id === 'parry') state.upgrades.parryBlast = true;
+els.upgrade.classList.add('hidden');
+startStoryLevel(state.level + 1);
+};
+grid.appendChild(card);
+});
+}
+function endMatchScreen(title, desc) {
+state.running = false;
+els.hud.classList.add('hidden');
+els.end.classList.remove('hidden');
+document.getElementById('endTitle').textContent = title;
+document.getElementById('endDesc').textContent = desc;
+}
+// =========================================================================
+// 11. MAIN SIMULATION & RENDER LOOP
+// =========================================================================
+let lastTime = performance.now();
+function updateFighter(f, dt, moveX, moveZ, sprint, block) {
+if (!f || f.hp <= 0) return;
+if (f.attackCd > 0) f.attackCd -= dt;
+if (f.stunTimer > 0) { f.stunTimer -= dt; return; }
+if (f.reloading > 0) {
+f.reloading -= dt;
+if (f.reloading <= 0) f.ammo = f.maxAmmo;
+}
+// Block / Parry timing
+if (block) {
+if (!f.blocking) f.blockTime = 0;
+f.blocking = true;
+f.blockTime += dt;
+} else {
+f.blocking = false;
+f.blockTime = 0;
+}
+// Movement & Super-Speed Sprint
+const moving = (moveX !== 0 || moveZ !== 0);
+let spd = 8.4 * f.char.stats.speed * (f.isP2 ? 1 : state.upgrades.spdMult);
+if (sprint && moving && f.stamina > 4) {
+spd *= 1.65;
+f.stamina = Math.max(0, f.stamina - 32 * dt);
+} else {
+f.stamina = Math.min(100, f.stamina + 20 * dt);
+}
+if (f.blocking) spd *= 0.45;
+if (moving) {
+const len = Math.hypot(moveX, moveZ);
+const nx = moveX / len, nz = moveZ / len;
+f.pos.x = THREE.MathUtils.clamp(f.pos.x + nx * spd * dt, -19.5, 19.5);
+f.pos.z = THREE.MathUtils.clamp(f.pos.z + nz * spd * dt, -116, 26);
+f.yaw = Math.atan2(nx, nz);
+f.rig.root.rotation.y = f.yaw;
+f.animTime += dt * (sprint ? 16 : 10);
+f.rig.leftLeg.rotation.x = Math.sin(f.animTime) * 0.65;
+f.rig.rightLeg.rotation.x = -Math.sin(f.animTime) * 0.65;
+if (f.attackCd <= 0) {
+f.rig.leftArm.rotation.x = -Math.sin(f.animTime) * 0.5;
+f.rig.rightArm.rotation.x = Math.sin(f.animTime) * 0.5;
+}
+} else {
+f.rig.leftLeg.rotation.x *= 0.85;
+f.rig.rightLeg.rotation.x *= 0.85;
+if (f.attackCd <= 0) {
+f.rig.leftArm.rotation.x = f.blocking ? -1.4 : 0;
+f.rig.rightArm.rotation.x = f.blocking ? -1.4 : 0;
+}
+}
+}
+function updateEnemies(dt) {
+for (let i = enemies.length - 1; i >= 0; i--) {
+const e = enemies[i];
+if (e.hp <= 0) {
+AudioEngine.crit();
+spawnParticles(e.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xff2a55, 24, 10);
+if (Math.random() < 0.45) spawnPickup(e.pos, 'hp');
+scene.remove(e.rig.root);
+enemies.splice(i, 1);
+continue;
+}
+const toPlayer = new THREE.Vector3().subVectors(player.pos, e.pos);
+const dist = toPlayer.length();
+e.rig.root.rotation.y = Math.atan2(toPlayer.x, toPlayer.z);
+// Aggro range so servants guard zones until approached
+if (dist < (e.isBoss ? 55 : 28)) {
+const stopDist = e.isBoss ? 4.2 : 2.7;
+if (dist > stopDist) {
+toPlayer.normalize();
+e.pos.addScaledVector(toPlayer, e.speed * dt);
+e.animTime += dt * 9;
+e.rig.leftLeg.rotation.x = Math.sin(e.animTime) * 0.6;
+e.rig.rightLeg.rotation.x = -Math.sin(e.animTime) * 0.6;
+}
+e.attackCd -= dt;
+if (e.attackCd <= 0) {
+if (dist <= stopDist + 1.2) {
+e.attackCd = e.isBoss ? (e.phase === 2 ? 0.9 : 1.25) : 1.5;
+e.rig.rightArm.rotation.x = -1.6;
+dealDamageToTarget({ char: { color: 0xff2a55, stats: { ultRate: 1 } }, pos: e.pos }, player, e.isBoss ? 22 : 11, false);
+} else if (e.isBoss && !state.martialOnly) {
+// Ranged Alien Plasma Barrage
+e.attackCd = e.phase === 2 ? 1.4 : 2.1;
+const dir = toPlayer.clone().normalize();
+const orb = new THREE.Mesh(
+new THREE.SphereGeometry(0.32, 10, 10),
+new THREE.MeshBasicMaterial({ color: 0xff2a55 })
+);
+orb.position.copy(e.pos).add(new THREE.Vector3(0, 2.2, 0));
+scene.add(orb);
+projectiles.push({ mesh: orb, vel: dir.multiplyScalar(24), owner: e, dmg: 16, life: 2.5 });
+}
+}
+}
+}
+// Transition from Servant Wave -> Boss Sanctum, or Level Complete
+if (enemies.length === 0 && state.mode === 'story') {
+if (state.zoneStage === 'servants') {
+spawnBoss(state.level);
+} else if (state.zoneStage === 'boss') {
+AudioEngine.victory();
+if (state.level >= 20) {
+endMatchScreen('NATION CYBER SAVED!', ${state.p1Char.name} defeated Xerath, the Rift Sovereign and completed all 20 Story Levels!);
+} else {
+showUpgradeScreen();
+}
+}
+}
+}
+function updatePvPAI(dt) {
+if (!player2 || !player2.isAI || player2.hp <= 0) return;
+const toP1 = new THREE.Vector3().subVectors(player.pos, player2.pos);
+const dist = toP1.length();
+if (player2.ult >= 100 && dist < 11) triggerUltimate(player2);
+if (dist > 3.2) {
+updateFighter(player2, dt, toP1.x, toP1.z, dist > 10, false);
+} else {
+updateFighter(player2, dt, 0, 0, false, Math.random() < 0.04);
+performAttack(player2);
+}
+}
+function updateHUD() {
+if (!player) return;
+document.getElementById('p1NameHud').textContent = player.char.name;
+document.getElementById('p1HpText').textContent = ${player.hp}/${player.maxHp};
+document.getElementById('p1HpFill').style.width = ${(player.hp / player.maxHp) * 100}%;
+document.getElementById('p1StamText').textContent = ${Math.round(player.stamina)}%;
+document.getElementById('p1StamFill').style.width = ${player.stamina}%;
+document.getElementById('p1UltText').textContent = ${Math.round(player.ult)}%;
+document.getElementById('p1UltFill').style.width = ${player.ult}%;
+const wLabel = player.weapon === 'rifle' ? 'Assault Rifle' : player.weapon === 'sword' ? 'Cyber Katana' : 'Hands & Legs (Martial Arts)';
+document.getElementById('weaponLabel').textContent = wLabel;
+document.getElementById('ammoLabel').textContent = player.weapon === 'rifle'
+? (player.reloading > 0 ? 'Reloading...' : Ammo: ${player.ammo}/${player.maxAmmo})
+: 'Stamina & Ultimate Ready';
+if (player2 && state.mode !== 'story') {
+document.getElementById('p2NameHud').textContent = player2.char.name;
+document.getElementById('p2HpText').textContent = ${player2.hp}/${player2.maxHp};
+document.getElementById('p2HpFill').style.width = ${(player2.hp / player2.maxHp) * 100}%;
+document.getElementById('p2StamText').textContent = ${Math.round(player2.stamina)}%;
+document.getElementById('p2StamFill').style.width = ${player2.stamina}%;
+document.getElementById('p2UltText').textContent = ${Math.round(player2.ult)}%;
+document.getElementById('p2UltFill').style.width = ${player2.ult}%;
+}
+const boss = enemies.find(e => e.isBoss);
+if (boss) {
+document.getElementById('bossHpFill').style
+.width = ${(boss.hp / boss.maxHp) * 100}%;
+} else {
+document.getElementById('bossHud').classList.add('hidden');
+}
+const comboBox = document.getElementById('comboBox');
+if (state.combo > 1) {
+comboBox.classList.remove('hidden');
+document.getElementById('comboCount').textContent = ${state.combo} HIT;
+document.getElementById('comboMult').textContent = ${(1 + Math.min(0.6, state.combo * 0.02)).toFixed(2)}x DAMAGE;
+} else {
+comboBox.classList.add('hidden');
+}
+}
+function animate(now) {
+requestAnimationFrame(animate);
+const rawDt = Math.min(0.05, (now - lastTime) / 1000);
+lastTime = now;
+// Flicker fortress torches
+torchLights.forEach((l, idx) => {
+l.intensity = 1.65 + Math.sin(now * 0.008 + idx) * 0.35;
+});
+if (!state.running) {
+// Orbit showcase camera on title screen
+const angle = now * 0.00025;
+camera.position.set(Math.sin(angle) * 28, 16, Math.cos(angle) * 28 - 25);
+camera.lookAt(0, 3, -35);
+renderer.render(scene, camera);
+return;
+}
+if (state.hitStop > 0) {
+state.hitStop -= rawDt;
+renderer.render(scene, camera);
+return;
+}
+const dt = rawDt;
+if (state.comboTimer > 0) {
+state.comboTimer -= dt;
+if (state.comboTimer <= 0) state.combo = 0;
+}
+// Player 1 Input
+let m1X = 0, m1Z = 0;
+if (keys['KeyA'] || (state.mode === 'story' && keys['ArrowLeft'])) m1X -= 1;
+if (keys['KeyD'] || (state.mode === 'story' && keys['ArrowRight'])) m1X += 1;
+if (keys['KeyW'] || (state.mode === 'story' && keys['ArrowUp'])) m1Z -= 1;
+if (keys['KeyS'] || (state.mode === 'story' && keys['ArrowDown'])) m1Z += 1;
+updateFighter(player, dt, m1X, m1Z, keys['ShiftLeft'], keys['KeyE']);
+// Player 2 Input (Local 2P or AI)
+if (player2 && state.mode !== 'story') {
+if (player2.isAI) {
+updatePvPAI(dt);
+} else {
+let m2X = 0, m2Z = 0;
+if (keys['ArrowLeft']) m2X -= 1;
+if (keys['ArrowRight']) m2X += 1;
+if (keys['ArrowUp']) m2Z -= 1;
+if (keys['ArrowDown']) m2Z += 1;
+updateFighter(player2, dt, m2X, m2Z, keys['ShiftRight'], keys['Slash']);
+}
+}
+if (state.mode === 'story') updateEnemies(dt);
+// Update Projectiles
+for (let i = projectiles.length - 1; i >= 0; i--) {
+const p = projectiles[i];
+p.life -= dt;
+p.mesh.position.addScaledVector(p.vel, dt);
+let hit = false;
+if (p.owner === player) {
+for (const e of enemies) {
+if (e.hp > 0 && p.mesh.position.distanceTo(e.pos.clone().add(new THREE.Vector3(0, 1.8, 0))) < (e.isBoss ? 2.4 : 1.3)) {
+const weakSpotWorld = new THREE.Vector3();
+e.rig.weakSpot.getWorldPosition(weakSpotWorld);
+const isCrit = p.mesh.position.distanceTo(weakSpotWorld) < 1.25;
+dealDamageToTarget(player, e, p.dmg, isCrit);
+hit = true; break;
+}
+}
+} else if (player && p.mesh.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0))) < 1.2) {
+dealDamageToTarget({ char: { color: 0xff2a55, stats: { ultRate: 1 } }, pos: p.mesh.position }, player, p.dmg, false);
+hit = true;
+}
+if (hit || p.life <= 0) {
+scene.remove(p.mesh);
+projectiles.splice(i, 1);
+}
+}
+// Update Shockwaves, Pickups & Particles
+for (let i = shockwaves.length - 1; i >= 0; i--) {
+const s = shockwaves[i];
+s.life -= dt;
+s.radius += 22 * dt;
+s.mesh.scale.setScalar(s.radius);
+s.mesh.material.opacity = Math.max(0, s.life * 1.6);
+if (s.life <= 0) { scene.remove(s.mesh); shockwaves.splice(i, 1); }
+}
+for (let i = pickups.length - 1; i >= 0; i--) {
+const pk = pickups[i];
+pk.bob += dt * 4;
+pk.mesh.position.y = 1.0 + Math.sin(pk.bob) * 0.25;
+pk.mesh.rotation.y += dt * 2.5;
+if (player && pk.mesh.position.distanceTo(player.pos) < 2.2) {
+AudioEngine.crit();
+player.hp = Math.min(player.maxHp, player.hp + 30);
+scene.remove(pk.mesh);
+pickups.splice(i, 1);
+}
+}
+for (let i = particles.length - 1; i >= 0; i--) {
+const pt = particles[i];
+pt.life -= dt;
+pt.vel.y -= 16 * dt;
+pt.mesh.position.addScaledVector(pt.vel, dt);
+if (pt.life <= 0) { scene.remove(pt.mesh); particles.splice(i, 1); }
+}
+// Check Victory / Defeat Conditions
+if (player && player.hp <= 0) {
+AudioEngine.defeat();
+endMatchScreen('DEFEATED', ${player.char.name} fell in combat. Rise again and strike harder.);
+} else if (player2 && player2.hp <= 0 && state.mode !== 'story') {
+AudioEngine.victory();
+if (state.mode === 'tournament') advanceTournament();
+else endMatchScreen(${player.char.name} WINS!, 'Dominated the Cyber Martial Arena!');
+}
+// Over-the-Shoulder Tactical Camera (or Dynamic Duel Camera in PvP)
+let camTargetX = player.pos.x;
+let camTargetZ = player.pos.z - 4;
+let camPosX = player.pos.x + 1.4;
+let camPosY = 5.4;
+let camPosZ = player.pos.z + 9.2;
+if (player2 && state.mode !== 'story') {
+const midX = (player.pos.x + player2.pos.x) * 0.5;
+const midZ = (player.pos.z + player2.pos.z) * 0.5;
+const sep = Math.max(10, player.pos.distanceTo(player2.pos) * 0.95);
+camTargetX = midX; camTargetZ = midZ;
+camPosX = midX + sep * 0.85; camPosY = 6.5 + sep * 0.25; camPosZ = midZ + sep * 0.85;
+}
+if (state.shake > 0) {
+camPosX += (Math.random() - 0.5) * state.shake;
+camPosY += (Math.random() - 0.5) * state.shake;
+state.shake = Math.max(0, state.shake - dt * 1.8);
+}
+camera.position.lerp(new THREE.Vector3(camPosX, camPosY, camPosZ), 0.14);
+camera.lookAt(camTargetX, 2.2, camTargetZ);
+updateHUD();
+renderer.render(scene, camera);
+}
+requestAnimationFrame(animate);
+// =========================================================================
+// 12. UI BUTTON WIRING
+// =========================================================================
+document.getElementById('startGameBtn').onclick = () => {
+AudioEngine.init();
+AudioEngine.victory();
+state.mode = els.modeSelect.value;
+state.difficulty = els.diffSelect.value;
+state.upgrades = { hpBonus: 0, dmgMult: 1, spdMult: 1, ultMult: 1, lifesteal: false, parryBlast: false };
+els.intro.classList.add('hidden');
+if (state.mode === 'story') {
+startStoryLevel(parseInt(els.startLevelSelect.value, 10) || 1);
+} else if (state.mode === 'pvp_local') {
+startPvPMatch(state.p1Char, state.p2Char, false, '1v1 LOCAL DUEL — MARTIAL & POWERS');
+} else if (state.mode === 'pvp_ai') {
+const opp = CHARACTERS.find(c => c.id !== state.p1Char.id) || CHARACTERS[1];
+startPvPMatch(state.p1Char, opp, true, '1v1 CYBER DUEL vs AI');
+} else if (state.mode === 'tournament') {
+initTournament();
+}
+};
+document.getElementById('retryBtn').onclick = () => {
+els.end.classList.add('hidden');
+if (state.mode === 'story') startStoryLevel(state.level);
+else if (state.mode === 'tournament') initTournament();
+else document.getElementById('startGameBtn').click();
+};
+function returnToMenu() {
+state.running = false;
+clearEntities();
+els.hud.classList.add('hidden');
+els.upgrade.classList.add('hidden');
+els.tourney.classList.add('hidden');
+els.end.classList.add('hidden');
+els.intro.classList.remove('hidden');
+}
+document.getElementById('backToMenuBtn').onclick = returnToMenu;
+document.getElementById('menuBtn').onclick = returnToMenu;
+document.getElementById('muteBtn').onclick = (e) => {
+AudioEngine.muted = !AudioEngine.muted;
+e.target.textContent = AudioEngine.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
+};
+})();
