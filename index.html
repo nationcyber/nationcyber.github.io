@@ -186,7 +186,7 @@
     <div class="controls-hint"><strong>P1:</strong> WASD Move • Shift Sprint • Space/Click Attack • E Block/Parry • Q Ultimate • 1/2/3 Weapon • R Reload<br><strong>P2:</strong> Arrows Move • Right-Shift Sprint • Enter Attack • / Block • M Ultimate</div>
   </div>
 </div>
-<script src="https://jsdelivr.net"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 (() => {
   const AudioEngine = {
@@ -320,7 +320,6 @@
   }
   els.modeSelect.onchange = renderRoster;
   renderRoster();
-
   const canvas = document.getElementById('gameCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -479,7 +478,8 @@
 
   function createFighter(charData, isP2 = false) {
     const rig = createHumanoidMesh(charData, 1.32);
-    rig.root.position.set(isP2 ? 4 : -4, 0, isP2 ? -10 : 16); scene.add(rig.root);
+    rig.root.position.set(isP2 ? 4 : -4, 0, isP2 ? -10 : 16);
+    scene.add(rig.root);
     const maxHp = Math.round(charData.stats.hp + (isP2 ? 0 : state.upgrades.hpBonus));
     const startWeapon = state.martialOnly ? 'martial' : 'rifle';
     rig.rifle.visible = (startWeapon === 'rifle');
@@ -569,7 +569,6 @@
     const chargeGain = (isCrit ? 16 : 9) * f.char.stats.ultRate * (f.isP2 ? 1 : state.upgrades.ultMult);
     f.ult = Math.min(100, f.ult + chargeGain);
   }
-
   function performAttack(f) {
     if (!f || f.attackCd > 0 || f.stunTimer > 0 || f.blocking) return;
     const powerMult = f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult) * (1 + Math.min(0.6, state.combo * 0.02));
@@ -710,7 +709,6 @@
     els.hud.classList.remove('hidden');
     els.menuReturnBtn.classList.remove('hidden');
   }
-
   function startPvPMatch(c1, c2, isAI, titleLabel) {
     state.martialOnly = true;
     clearEntities();
@@ -914,7 +912,6 @@
       }
     }
   }
-
   function updateHUD() {
     if (!player) return;
     document.getElementById('p1HudName').textContent = player.char.name;
