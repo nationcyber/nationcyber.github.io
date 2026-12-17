@@ -104,7 +104,6 @@
       <select id="diffSelect">
         <option value="normal">Normal</option>
         <option value="hard">Hard</option>
-        <option value="hard">Hard</option>
         <option value="nightmare">Cyber Nightmare</option>
       </select>
     </div>
@@ -112,7 +111,7 @@
       <label for="startLevelSelect">Starting Level (Story)</label>
       <select id="startLevelSelect"></select>
     </div>
-    <div class="setup-group" style="justify-content:flex-end;">
+    <div class="setup-group" style="justify-content: flex-end;">
       <button id="launchBtn" class="primary">Enter Arena ▶</button>
     </div>
   </div>
@@ -123,7 +122,7 @@
 <div id="upgradeScreen" class="screen hidden">
   <div class="modal-card">
     <div class="brand-tag">Stage Cleared — Cyber Ascension</div>
-    <h2 id="upgradeTitle" style="font-size:24px; margin-bottom:6px;">LEVEL COMPLETE</h2>
+    <h2 id="upgradeTitle" style="font-size:26px; margin-bottom:6px;">LEVEL COMPLETE</h2>
     <p style="color:var(--muted); font-size:13px;">Choose one combat enhancement before advancing deeper:</p>
     <div class="upgrade-grid" id="upgradeGrid"></div>
   </div>
@@ -132,7 +131,7 @@
 <div id="tournamentScreen" class="screen hidden">
   <div class="modal-card">
     <div class="brand-tag">No Rifles • No Blades • Pure Martial Arts &amp; Powers</div>
-    <h2 id="tournRoundTitle" style="font-size:24px; margin-bottom:6px;">CYBER TOURNAMENT</h2>
+    <h2 id="tournRoundTitle" style="font-size:26px; margin-bottom:6px;">CYBER TOURNAMENT</h2>
     <p style="color:var(--muted); font-size:13px;">Win each round using punches, kicks, parries, and your unique signature power.</p>
     <div class="bracket-list" id="bracketList"></div>
     <button id="nextTournMatchBtn" class="primary">Fight Next Match ▶</button>
@@ -142,8 +141,8 @@
 <div id="endScreen" class="screen hidden">
   <div class="modal-card">
     <div class="brand-tag">Combat Report</div>
-    <h2 id="endTitle" style="font-size:30px; margin-bottom:10px;">VICTORY</h2>
-    <p id="endBody" style="font-size:14px; line-height:1.5; margin-bottom:18px;"></p>
+    <h2 id="endTitle" style="font-size:32px; margin-bottom:10px;">VICTORY</h2>
+    <p id="endBody" style="color:var(--text); font-size:14px; line-height:1.6; margin-bottom:20px;"></p>
     <div style="display:flex; gap:12px; justify-content:center;">
       <button id="retryBtn" class="amber">Retry / Play Again</button>
       <button id="endMenuBtn" class="primary">Return to Roster</button>
@@ -165,7 +164,7 @@
       <div class="stage-title" id="hudStageTitle">LEVEL 1 — OUTER BREACH</div>
       <div class="stage-sub" id="hudObjective">Advance through the ruins and defeat all alien servants</div>
     </div>
-    <div class="fighter-hud hidden" id="p2Hud" style="margin-right:190px;">
+    <div class="fighter-hud hidden" id="p2Hud" style="margin-right: 195px;">
       <div class="hud-row"><span id="p2HudName">P2</span><span id="p2HpText">100/100</span></div>
       <div class="meter"><div class="meter-hp" id="p2HpFill"></div></div>
       <div class="hud-row"><span style="color:var(--cyan);">Stamina</span><span id="p2StamText">100%</span></div>
@@ -243,6 +242,14 @@
       notes.forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.25, 0.14), i * 140));
     }
   };
+  const CHARACTERS = [
+    { id: 'kael', name: 'KAEL VANCE', gender: 'Male', role: 'Shadow Vanguard', color: 0x00f0ff, armorColor: 0x18202c, hairColor: 0x11151c, skinColor: 0xd8a888, ultName: 'ECLIPSE CLONE ASSAULT', ultDesc: 'Manifests cyber-shadow energy & unleashes a 360° shockwave.', lore: 'Ex-special ops martial master hunting the Rift Sovereign who razed Sector 9.', stats: { hp: 115, speed: 1.08, power: 1.05, ultRate: 1.0 } },
+    { id: 'sora', name: 'SORA TAKAHASHI', gender: 'Female', role: 'Crimson Blade Duelist', color: 0xff2a55, armorColor: 0x26141d, hairColor: 0x1c1218, skinColor: 0xe8bea2, ultName: 'CRIMSON LOTUS NOVA', ultDesc: 'Unleashes piercing crimson energy waves that shred enemy armor.', lore: 'Heir to the cyber-forged Kurogane dojo, seeking to seal the alien breach.', stats: { hp: 105, speed: 1.15, power: 1.12, ultRate: 1.05 } },
+    { id: 'darius', name: 'DARIUS KANE', gender: 'Male', role: 'Titan Brawler', color: 0xff9d2e, armorColor: 0x231d16, hairColor: 0x0d0d0f, skinColor: 0x6e4730, ultName: 'SEISMIC METEOR BREAKER', ultDesc: 'Slams the earth with cyber-gauntlets, crushing nearby foes.', lore: 'Undefeated underground pit champion built for heavy close-quarters combat.', stats: { hp: 135, speed: 0.96, power: 1.2, ultRate: 0.95 } },
+    { id: 'valeria', name: 'VALERIA CROSS', gender: 'Female', role: 'Arc-Pulse Striker', color: 0x38b6ff, armorColor: 0x142230, hairColor: 0xd9c7a3, skinColor: 0xe6baa0, ultName: 'VALKYRIE RAIL SURGE', ultDesc: 'Fires a high-voltage plasma surge and refills sprint stamina.', lore: 'Tactical sharpshooter and kickboxing specialist leading the Vanguard front.', stats: { hp: 105, speed: 1.12, power: 1.1, ultRate: 1.1 } },
+    { id: 'ren', name: 'REN MORITA', gender: 'Male', role: 'Storm Fist Monk', color: 0x19e68c, armorColor: 0x142620, hairColor: 0x242933, skinColor: 0xdcb092, ultName: 'TEMPEST SPIRIT BARRAGE', ultDesc: 'Channels emerald ki-strikes and restores 25% vitality.', lore: 'Disciplined martial artist combining ancient breath techniques with cyber-focus.', stats: { hp: 115, speed: 1.14, power: 1.05, ultRate: 1.15 } },
+    { id: 'nyx', name: 'NYX SOLIS', gender: 'Female', role: 'Void Phantom', color: 0xc86bff, armorColor: 0x20152b, hairColor: 0x171121, skinColor: 0x8d5b42, ultName: 'SINGULARITY COLLAPSE', ultDesc: 'Implodes dark gravity energy, dealing massive critical burst damage.', lore: 'Survived exposure to the alien core, turning void radiation into lethal force.', stats: { hp: 110, speed: 1.1, power: 1.16, ultRate: 1.05 } }
+  ];
 
   const BOSS_NAMES = [
     'SKARN, HIVE STALKER', 'VEXOR, ACID SPITTER', 'KRAKEN-IX BIO-HOUND', 'GORATH, BONE CRUSHER',
@@ -372,8 +379,13 @@
     const frontWall = new THREE.Mesh(new THREE.BoxGeometry(46, 16, 3), wallMat); frontWall.position.set(0, 7, 30);
     worldGroup.add(leftWall, rightWall, backWall, frontWall);
 
-    const pillarPositions = [[-8,4],[8,4],[-10,-18],[10,-18],[-7,-42],[7,-42],[-11,-68],[11,-68],[-9,-92],[9,-92]];
-    pillarPositions.forEach(([px, pz], idx) => {
+    const pillarPositions = new Array(
+      new Array(-8, 4), new Array(8, 4), new Array(-10, -18), new Array(10, -18),
+      new Array(-7, -42), new Array(7, -42), new Array(-11, -68), new Array(11, -68),
+      new Array(-9, -92), new Array(9, -92)
+    );
+    pillarPositions.forEach((pair, idx) => {
+      const px = pair[0], pz = pair[1];
       const pMesh = new THREE.Mesh(new THREE.BoxGeometry(2.6, 5.2, 2.6), new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.78, metalness: 0.3 }));
       pMesh.position.set(px, 2.6, pz); pMesh.castShadow = true; pMesh.receiveShadow = true; worldGroup.add(pMesh);
       if (idx % 2 === 0) {
@@ -455,7 +467,7 @@
   let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0);
 
   function clearEntities() {
-    [player, player2].forEach(p => { if (p && p.rig) scene.remove(p.rig.root); });
+    new Array(player, player2).forEach(p => { if (p && p.rig) scene.remove(p.rig.root); });
     enemies.forEach(e => scene.remove(e.rig.root));
     projectiles.forEach(b => scene.remove(b.mesh));
     shockwaves.forEach(s => scene.remove(s.mesh));
@@ -475,7 +487,9 @@
 
   function spawnPickup(pos) {
     const mesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0x19e68c, emissive: 0x19e68c, emissiveIntensity: 0.8 }));
-    mesh.position.set(pos.x, 1.0, pos.z); scene.add(mesh); pickups.push({ mesh, bob: Math.random() * 6 });
+    mesh.position.set(pos.x, 1.0, pos.z);
+    scene.add(mesh);
+    pickups.push({ mesh, bob: Math.random() * 6 });
   }
 
   function createFighter(charData, isP2 = false) {
@@ -571,6 +585,7 @@
     const chargeGain = (isCrit ? 16 : 9) * f.char.stats.ultRate * (f.isP2 ? 1 : state.upgrades.ultMult);
     f.ult = Math.min(100, f.ult + chargeGain);
   }
+
   function performAttack(f) {
     if (!f || f.attackCd > 0 || f.stunTimer > 0 || f.blocking) return;
     const powerMult = f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult) * (1 + Math.min(0.6, state.combo * 0.02));
@@ -606,7 +621,7 @@
 
   function applyMeleeHit(attacker, range, dmg, isBlade) {
     const forward = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw));
-    const targets = state.mode === 'story' ? enemies : [attacker.isP2 ? player : player2];
+    const targets = state.mode === 'story' ? enemies : new Array(attacker.isP2 ? player : player2);
     targets.forEach(t => {
       if (!t || t.hp <= 0) return;
       const toTarget = new THREE.Vector3().subVectors(t.pos, attacker.pos);
@@ -670,12 +685,11 @@
     if (f.char.id === 'ren') f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * 0.25));
     if (f.char.id === 'valeria') f.stamina = 100;
     const ultDmg = Math.round(135 * f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult));
-    const targets = state.mode === 'story' ? enemies : [f.isP2 ? player : player2];
+    const targets = state.mode === 'story' ? enemies : new Array(f.isP2 ? player : player2);
     targets.forEach(t => {
       if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 13.5) dealDamageToTarget(f, t, ultDmg, true);
     });
   }
-
   const keys = {};
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
@@ -711,6 +725,7 @@
     els.hud.classList.remove('hidden');
     els.menuReturnBtn.classList.remove('hidden');
   }
+
   function startPvPMatch(c1, c2, isAI, titleLabel) {
     state.martialOnly = true;
     clearEntities();
@@ -764,7 +779,7 @@
 
   function advanceTournament() {
     const f = state.tournament.fighters;
-    const nextRound = [];
+    const nextRound = new Array(0);
     for (let i = 0; i < f.length; i += 2) {
       if (f[i].id === state.p1Char.id || f[i + 1].id === state.p1Char.id) nextRound.push(state.p1Char);
       else nextRound.push(Math.random() > 0.5 ? f[i] : f[i + 1]);
@@ -914,6 +929,7 @@
       }
     }
   }
+
   function updateHUD() {
     if (!player) return;
     document.getElementById('p1HudName').textContent = player.char.name;
