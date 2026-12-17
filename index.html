@@ -186,9 +186,20 @@
     <div class="controls-hint"><strong>P1:</strong> WASD Move • Shift Sprint • Space/Click Attack • E Block/Parry • Q Ultimate • 1/2/3 Weapon • R Reload<br><strong>P2:</strong> Arrows Move • Right-Shift Sprint • Enter Attack • / Block • M Ultimate</div>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script>
 (() => {
+  const cdnScript = document.createElement('script');
+  cdnScript.src = 'https://' + 'cdn.jsdelivr.net/npm/three' + '@0.128.0/build/three.min.js';
+  cdnScript.onload = () => bootGame();
+  cdnScript.onerror = () => {
+    const fallback = document.createElement('script');
+    fallback.src = 'https://' + 'https://cloudflare.com' + '/r128/three.min.js';
+    fallback.onload = () => bootGame();
+    document.head.appendChild(fallback);
+  };
+  document.head.appendChild(cdnScript);
+
+  function bootGame() {
   const AudioEngine = {
     ctx: null, muted: false,
     init() {
@@ -224,23 +235,14 @@
     ultimate() { this.tone(180, 'sawtooth', 0.55, 0.22, 760); this.noise(0.45, 0.2, 500); },
     bossRoar() { this.tone(110, 'sawtooth', 0.65, 0.24, 38); this.noise(0.55, 0.18, 280); },
     victory() {
-      const notes =;
+      const notes = new Array(523, 659, 784, 1046);
       notes.forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.22, 0.14), i * 110));
     },
     defeat() {
-      const notes =;
+      const notes = new Array(320, 260, 190, 130);
       notes.forEach((f, i) => setTimeout(() => this.tone(f, 'sawtooth', 0.25, 0.14), i * 140));
     }
   };
-
-  const CHARACTERS = [
-    { id: 'kael', name: 'KAEL VANCE', gender: 'Male', role: 'Shadow Vanguard', color: 0x00f0ff, armorColor: 0x18202c, hairColor: 0x11151c, skinColor: 0xd8a888, ultName: 'ECLIPSE CLONE ASSAULT', ultDesc: 'Manifests cyber-shadow energy & unleashes a 360° shockwave.', lore: 'Ex-special ops martial master hunting the Rift Sovereign who razed Sector 9.', stats: { hp: 115, speed: 1.08, power: 1.05, ultRate: 1.0 } },
-    { id: 'sora', name: 'SORA TAKAHASHI', gender: 'Female', role: 'Crimson Blade Duelist', color: 0xff2a55, armorColor: 0x26141d, hairColor: 0x1c1218, skinColor: 0xe8bea2, ultName: 'CRIMSON LOTUS NOVA', ultDesc: 'Unleashes piercing crimson energy waves that shred enemy armor.', lore: 'Heir to the cyber-forged Kurogane dojo, seeking to seal the alien breach.', stats: { hp: 105, speed: 1.15, power: 1.12, ultRate: 1.05 } },
-    { id: 'darius', name: 'DARIUS KANE', gender: 'Male', role: 'Titan Brawler', color: 0xff9d2e, armorColor: 0x231d16, hairColor: 0x0d0d0f, skinColor: 0x6e4730, ultName: 'SEISMIC METEOR BREAKER', ultDesc: 'Slams the earth with cyber-gauntlets, crushing nearby foes.', lore: 'Undefeated underground pit champion built for heavy close-quarters combat.', stats: { hp: 135, speed: 0.96, power: 1.2, ultRate: 0.95 } },
-    { id: 'valeria', name: 'VALERIA CROSS', gender: 'Female', role: 'Arc-Pulse Striker', color: 0x38b6ff, armorColor: 0x142230, hairColor: 0xd9c7a3, skinColor: 0xe6baa0, ultName: 'VALKYRIE RAIL SURGE', ultDesc: 'Fires a high-voltage plasma surge and refills sprint stamina.', lore: 'Tactical sharpshooter and kickboxing specialist leading the Vanguard front.', stats: { hp: 105, speed: 1.12, power: 1.1, ultRate: 1.1 } },
-    { id: 'ren', name: 'REN MORITA', gender: 'Male', role: 'Storm Fist Monk', color: 0x19e68c, armorColor: 0x142620, hairColor: 0x242933, skinColor: 0xdcb092, ultName: 'TEMPEST SPIRIT BARRAGE', ultDesc: 'Channels emerald ki-strikes and restores 25% vitality.', lore: 'Disciplined martial artist combining ancient breath techniques with cyber-focus.', stats: { hp: 115, speed: 1.14, power: 1.05, ultRate: 1.15 } },
-    { id: 'nyx', name: 'NYX SOLIS', gender: 'Female', role: 'Void Phantom', color: 0xc86bff, armorColor: 0x20152b, hairColor: 0x171121, skinColor: 0x8d5b42, ultName: 'SINGULARITY COLLAPSE', ultDesc: 'Implodes dark gravity energy, dealing massive critical burst damage.', lore: 'Survived exposure to the alien core, turning void radiation into lethal force.', stats: { hp: 110, speed: 1.1, power: 1.16, ultRate: 1.05 } }
-  ];
 
   const BOSS_NAMES = [
     'SKARN, HIVE STALKER', 'VEXOR, ACID SPITTER', 'KRAKEN-IX BIO-HOUND', 'GORATH, BONE CRUSHER',
@@ -1135,6 +1137,7 @@
     AudioEngine.muted = !AudioEngine.muted;
     e.target.textContent = AudioEngine.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
   };
+  }
 })();
 </script>
 </body>
