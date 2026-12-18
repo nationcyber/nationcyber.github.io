@@ -31,7 +31,7 @@
   .char-card:hover { border-color: rgba(0,240,255,0.55); transform: translateY(-2px); }
   .char-card.selected { border: 2px solid var(--cyan); box-shadow: 0 0 22px rgba(0,240,255,0.28); }
   .char-card.p2-selected { border: 2px solid var(--amber); box-shadow: 0 0 22px rgba(255,157,46,0.3); }
-  .preview-box { width: 100%; height: 155px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, rgba(0,240,255,0.12), rgba(5,8,14,0.9)); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 9px; overflow: hidden; position: relative; }
+  .preview-box { width: 100%; height: 165px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, rgba(0,240,255,0.14), rgba(5,8,14,0.92)); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 9px; overflow: hidden; position: relative; }
   .preview-box canvas { width: 100% !important; height: 100% !important; display: block; }
   .char-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
   .char-name { font-size: 15px; font-weight: 800; }
@@ -90,7 +90,7 @@
 <div id="introScreen" class="screen">
   <div class="brand-tag">Cybernetic Dark-Arena Combat</div>
   <h1 class="title">NATION CYBER</h1>
-  <p class="subtitle">Select one of 6 sculpted cyber-fighters. Traverse multi-zone ruined fortresses across a 20-level Story Adventure, or enter Melee &amp; Powers 1v1 / Tournament combat.</p>
+  <p class="subtitle">Select one of 6 motion-captured 3D human fighters. Traverse ruined fortresses across a 20-level Story Adventure, or enter Melee &amp; Powers 1v1 / Tournament combat.</p>
   <div class="setup-bar">
     <div class="setup-group">
       <label for="modeSelect">Game Mode</label>
@@ -117,7 +117,7 @@
       <button id="launchBtn" class="primary">Enter Arena ▶</button>
     </div>
   </div>
-  <div id="rosterHint" style="font-size:12px; color:var(--cyan); margin-bottom:10px; font-weight:700;">Click a card to select your fighter</div>
+  <div id="rosterHint" style="font-size:12px; color:var(--cyan); margin-bottom:10px; font-weight:700;">Loading 3D Human Fighters...</div>
   <div class="roster-grid" id="rosterGrid"></div>
 </div>
 
@@ -189,16 +189,24 @@
 </div>
 <script>
 (() => {
-  const cdnScript = document.createElement('script');
-  cdnScript.src = 'https://' + 'cdn.jsdelivr.net/npm/three' + '@0.128.0/build/three.min.js';
-  cdnScript.onload = () => bootGame();
-  cdnScript.onerror = () => {
-    const fallback = document.createElement('script');
-    fallback.src = 'https://' + 'https://cloudflare.com' + '/r128/three.min.js';
-    fallback.onload = () => bootGame();
-    document.head.appendChild(fallback);
-  };
-  document.head.appendChild(cdnScript);
+  function loadScript(url) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = url;
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  }
+
+  const baseCdn = 'https://' + 'cdn.jsdelivr.net/npm/three' + '@0.128.0';
+  loadScript(baseCdn + '/build/three.min.js')
+    .then(() => loadScript(baseCdn + '/examples/js/loaders/GLTFLoader.js'))
+    .then(() => loadScript(baseCdn + '/examples/js/utils/SkeletonUtils.js'))
+    .then(() => bootGame())
+    .catch(() => {
+      document.getElementById('rosterHint').textContent = 'Check internet connection to load 3D human assets.';
+    });
 
   function bootGame() {
   const AudioEngine = {
@@ -247,12 +255,12 @@
   };
 
   const CHARACTERS = [
-    { id: 'kael', name: 'KAEL VANCE', gender: 'Male', role: 'Shadow Vanguard', hairStyle: 'spiky', build: 'athletic', color: 0x00f0ff, armorColor: 0x18202c, hairColor: 0x11151c, skinColor: 0xd8a888, ultName: 'ECLIPSE CLONE ASSAULT', ultDesc: 'Manifests cyber-shadow energy & unleashes a 360° shockwave.', lore: 'Ex-special ops martial master hunting the Rift Sovereign who razed Sector 9.', stats: { hp: 115, speed: 1.08, power: 1.05, ultRate: 1.0 } },
-    { id: 'sora', name: 'SORA TAKAHASHI', gender: 'Female', role: 'Crimson Blade Duelist', hairStyle: 'ponytail', build: 'sleek', color: 0xff2a55, armorColor: 0x26141d, hairColor: 0x1c1218, skinColor: 0xe8bea2, ultName: 'CRIMSON LOTUS NOVA', ultDesc: 'Unleashes piercing crimson energy waves that shred enemy armor.', lore: 'Heir to the cyber-forged Kurogane dojo, seeking to seal the alien breach.', stats: { hp: 105, speed: 1.15, power: 1.12, ultRate: 1.05 } },
-    { id: 'darius', name: 'DARIUS KANE', gender: 'Male', role: 'Titan Brawler', hairStyle: 'fade', build: 'heavy', color: 0xff9d2e, armorColor: 0x231d16, hairColor: 0x0d0d0f, skinColor: 0x6e4730, ultName: 'SEISMIC METEOR BREAKER', ultDesc: 'Slams the earth with cyber-gauntlets, crushing nearby foes.', lore: 'Undefeated underground pit champion built for heavy close-quarters combat.', stats: { hp: 135, speed: 0.96, power: 1.2, ultRate: 0.95 } },
-    { id: 'valeria', name: 'VALERIA CROSS', gender: 'Female', role: 'Arc-Pulse Striker', hairStyle: 'bob', build: 'sleek', color: 0x38b6ff, armorColor: 0x142230, hairColor: 0xd9c7a3, skinColor: 0xe6baa0, ultName: 'VALKYRIE RAIL SURGE', ultDesc: 'Fires a high-voltage plasma surge and refills sprint stamina.', lore: 'Tactical sharpshooter and kickboxing specialist leading the Vanguard front.', stats: { hp: 105, speed: 1.12, power: 1.1, ultRate: 1.1 } },
-    { id: 'ren', name: 'REN MORITA', gender: 'Male', role: 'Storm Fist Monk', hairStyle: 'topknot', build: 'athletic', color: 0x19e68c, armorColor: 0x142620, hairColor: 0x242933, skinColor: 0xdcb092, ultName: 'TEMPEST SPIRIT BARRAGE', ultDesc: 'Channels emerald ki-strikes and restores 25% vitality.', lore: 'Disciplined martial artist combining ancient breath techniques with cyber-focus.', stats: { hp: 115, speed: 1.14, power: 1.05, ultRate: 1.15 } },
-    { id: 'nyx', name: 'NYX SOLIS', gender: 'Female', role: 'Void Phantom', hairStyle: 'long', build: 'sleek', color: 0xc86bff, armorColor: 0x20152b, hairColor: 0x171121, skinColor: 0x8d5b42, ultName: 'SINGULARITY COLLAPSE', ultDesc: 'Implodes dark gravity energy, dealing massive critical burst damage.', lore: 'Survived exposure to the alien core, turning void radiation into lethal force.', stats: { hp: 110, speed: 1.1, power: 1.16, ultRate: 1.05 } }
+    { id: 'kael', name: 'KAEL VANCE', gender: 'Male', role: 'Shadow Vanguard', modelType: 'soldier', color: 0x00f0ff, tint: 0xa8f5ff, ultName: 'ECLIPSE CLONE ASSAULT', ultDesc: 'Manifests cyber-shadow energy & unleashes a 360° shockwave.', lore: 'Ex-special ops martial master hunting the Rift Sovereign who razed Sector 9.', stats: { hp: 115, speed: 1.08, power: 1.05, ultRate: 1.0 } },
+    { id: 'sora', name: 'SORA TAKAHASHI', gender: 'Female', role: 'Crimson Blade Duelist', modelType: 'xbot', color: 0xff2a55, tint: 0xff9eb3, ultName: 'CRIMSON LOTUS NOVA', ultDesc: 'Unleashes piercing crimson energy waves that shred enemy armor.', lore: 'Heir to the cyber-forged Kurogane dojo, seeking to seal the alien breach.', stats: { hp: 105, speed: 1.15, power: 1.12, ultRate: 1.05 } },
+    { id: 'darius', name: 'DARIUS KANE', gender: 'Male', role: 'Titan Brawler', modelType: 'soldier', color: 0xff9d2e, tint: 0xffcfa0, ultName: 'SEISMIC METEOR BREAKER', ultDesc: 'Slams the earth with cyber-gauntlets, crushing nearby foes.', lore: 'Undefeated underground pit champion built for heavy close-quarters combat.', stats: { hp: 135, speed: 0.96, power: 1.2, ultRate: 0.95 } },
+    { id: 'valeria', name: 'VALERIA CROSS', gender: 'Female', role: 'Arc-Pulse Striker', modelType: 'xbot', color: 0x38b6ff, tint: 0x99d6ff, ultName: 'VALKYRIE RAIL SURGE', ultDesc: 'Fires a high-voltage plasma surge and refills sprint stamina.', lore: 'Tactical sharpshooter and kickboxing specialist leading the Vanguard front.', stats: { hp: 105, speed: 1.12, power: 1.1, ultRate: 1.1 } },
+    { id: 'ren', name: 'REN MORITA', gender: 'Male', role: 'Storm Fist Monk', modelType: 'soldier', color: 0x19e68c, tint: 0xa6ffd4, ultName: 'TEMPEST SPIRIT BARRAGE', ultDesc: 'Channels emerald ki-strikes and restores 25% vitality.', lore: 'Disciplined martial artist combining ancient breath techniques with cyber-focus.', stats: { hp: 115, speed: 1.14, power: 1.05, ultRate: 1.15 } },
+    { id: 'nyx', name: 'NYX SOLIS', gender: 'Female', role: 'Void Phantom', modelType: 'xbot', color: 0xc86bff, tint: 0xe3b3ff, ultName: 'SINGULARITY COLLAPSE', ultDesc: 'Implodes dark gravity energy, dealing massive critical burst damage.', lore: 'Survived exposure to the alien core, turning void radiation into lethal force.', stats: { hp: 110, speed: 1.1, power: 1.16, ultRate: 1.05 } }
   ];
 
   const BOSS_NAMES = [
@@ -294,154 +302,109 @@
     opt.textContent = `Level ${i}${i % 5 === 0 && i < 20 ? ' (Martial Duel)' : i === 20 ? ' (Final Sovereign)' : ''}`;
     els.startLevelSelect.appendChild(opt);
   }
-  function createSculptedHuman(charData, scale = 1.32) {
+  const humanTemplates = { soldier: null, xbot: null };
+  const gltfLoader = new THREE.GLTFLoader();
+  const modelsBase = 'https://' + 'threejs.org/examples/models/gltf/';
+
+  function loadHumanTemplates() {
+    return Promise.all([
+      new Promise((res) => {
+        gltfLoader.load(modelsBase + 'Soldier.glb', (gltf) => {
+          humanTemplates.soldier = gltf;
+          res();
+        }, undefined, () => res());
+      }),
+      new Promise((res) => {
+        gltfLoader.load(modelsBase + 'Xbot.glb', (gltf) => {
+          humanTemplates.xbot = gltf;
+          res();
+        }, undefined, () => res());
+      })
+    ]);
+  }
+
+  function createRealHumanRig(charData, scale = 1.65) {
     const root = new THREE.Group();
-    const skinMat = new THREE.MeshStandardMaterial({ color: charData.skinColor, roughness: 0.48, metalness: 0.05 });
-    const armorMat = new THREE.MeshStandardMaterial({ color: charData.armorColor, roughness: 0.35, metalness: 0.65 });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.4, metalness: 0.75 });
-    const accentMat = new THREE.MeshStandardMaterial({ color: charData.color, emissive: charData.color, emissiveIntensity: 0.7, roughness: 0.25 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: charData.hairColor, roughness: 0.65 });
+    const tpl = humanTemplates[charData.modelType] || humanTemplates.soldier || humanTemplates.xbot;
+    let mixer = null;
+    const actions = {};
+    let visualBody = null;
 
-    const wMult = charData.build === 'heavy' ? 1.24 : charData.build === 'sleek' ? 0.88 : 1.0;
+    if (tpl) {
+      visualBody = THREE.SkeletonUtils.clone(tpl.scene);
+      visualBody.scale.setScalar(scale);
+      visualBody.rotation.y = Math.PI;
+      visualBody.traverse((node) => {
+        if (node.isMesh) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+          if (node.material) {
+            node.material = node.material.clone();
+            if (node.material.color) {
+              node.material.color.lerp(new THREE.Color(charData.tint), 0.28);
+            }
+          }
+        }
+      });
+      root.add(visualBody);
 
-    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.24 * wMult, 0.22 * wMult, 0.26, 16), trimMat);
-    pelvis.position.y = 1.02; pelvis.castShadow = true; root.add(pelvis);
+      mixer = new THREE.AnimationMixer(visualBody);
+      tpl.animations.forEach((clip) => {
+        const key = clip.name.toLowerCase();
+        actions[key] = mixer.clipAction(clip);
+      });
 
-    const torsoPts = [
-      new THREE.Vector2(0.01, 0.0), new THREE.Vector2(0.23 * wMult, 0.04),
-      new THREE.Vector2(0.21 * wMult, 0.32), new THREE.Vector2(0.32 * wMult, 0.68),
-      new THREE.Vector2(0.27 * wMult, 0.84), new THREE.Vector2(0.11, 0.90), new THREE.Vector2(0.01, 0.90)
-    ];
-    const torso = new THREE.Mesh(new THREE.LatheGeometry(torsoPts, 20), armorMat);
-    torso.position.y = 1.12; torso.scale.set(1, 1, 0.66); torso.castShadow = true; root.add(torso);
-
-    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.42 * wMult, 0.32, 0.24), trimMat);
-    chestPlate.position.set(0, 1.66, 0.12); chestPlate.castShadow = true; root.add(chestPlate);
-
-    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 1), accentMat);
-    core.position.set(0, 1.66, 0.25); root.add(core);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.16, 14), skinMat);
-    neck.position.y = 2.04; root.add(neck);
-
-    const headGroup = new THREE.Group();
-    headGroup.position.y = 2.26;
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.21, 20, 20), skinMat);
-    cranium.scale.set(0.92, 1.12, 0.98); cranium.castShadow = true; headGroup.add(cranium);
-
-    const jaw = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.2, 14), skinMat);
-    jaw.rotation.x = Math.PI; jaw.position.set(0, -0.14, 0.04); headGroup.add(jaw);
-
-    const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.055, 18, 1, false, -0.95, 1.9), accentMat);
-    visor.position.set(0, 0.02, 0.02); headGroup.add(visor);
-
-    if (charData.hairStyle === 'spiky') {
-      for (let i = 0; i < 7; i++) {
-        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 8), hairMat);
-        spike.position.set((i - 3) * 0.045, 0.21, -0.03 - Math.abs(i - 3) * 0.02);
-        spike.rotation.set(-0.35, 0, (3 - i) * 0.18);
-        headGroup.add(spike);
-      }
-    } else if (charData.hairStyle === 'ponytail') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.215, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-      headGroup.add(cap);
-      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 10), hairMat);
-      tail.position.set(0, -0.02, -0.25); tail.rotation.x = -2.6; headGroup.add(tail);
-    } else if (charData.hairStyle === 'topknot') {
-      const bun = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), hairMat);
-      bun.position.set(0, 0.25, -0.05); headGroup.add(bun);
-    } else if (charData.hairStyle === 'long' || charData.hairStyle === 'bob') {
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.65), hairMat);
-      headGroup.add(cap);
-      const backHair = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, charData.hairStyle === 'long' ? 0.52 : 0.26, 14), hairMat);
-      backHair.position.set(0, charData.hairStyle === 'long' ? -0.18 : -0.05, -0.08); headGroup.add(backHair);
-    } else {
-      const fade = new THREE.Mesh(new THREE.SphereGeometry(0.212, 16, 16, 0, Math.PI * 2, 0, Math.PI * 0.48), hairMat);
-      headGroup.add(fade);
-    }
-    root.add(headGroup);
-
-    function buildArm(side) {
-      const shoulderPivot = new THREE.Group();
-      shoulderPivot.position.set(side * (0.35 * wMult), 1.88, 0);
-      const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.14 * wMult, 14, 14), trimMat);
-      pauldron.castShadow = true; shoulderPivot.add(pauldron);
-      const pauldronGlow = new THREE.Mesh(new THREE.TorusGeometry(0.11 * wMult, 0.018, 8, 16), accentMat);
-      pauldronGlow.rotation.y = Math.PI / 2; shoulderPivot.add(pauldronGlow);
-
-      const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * wMult, 0.08 * wMult, 0.42, 12), skinMat);
-      upperArm.position.y = -0.22; upperArm.castShadow = true; shoulderPivot.add(upperArm);
-
-      const elbowPivot = new THREE.Group();
-      elbowPivot.position.y = -0.44;
-      const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.082 * wMult, 0.068 * wMult, 0.40, 12), armorMat);
-      forearm.position.y = -0.20; forearm.castShadow = true; elbowPivot.add(forearm);
-
-      const gauntletRing = new THREE.Mesh(new THREE.CylinderGeometry(0.078 * wMult, 0.078 * wMult, 0.05, 12), accentMat);
-      gauntletRing.position.y = -0.36; elbowPivot.add(gauntletRing);
-
-      const fist = new THREE.Mesh(new THREE.SphereGeometry(0.082 * wMult, 12, 12), skinMat);
-      fist.position.y = -0.43; elbowPivot.add(fist);
-
-      shoulderPivot.add(elbowPivot);
-      return { shoulderPivot, elbowPivot };
+      const idleAct = actions['idle'] || Object.values(actions)[0];
+      if (idleAct) idleAct.play();
     }
 
-    const leftArmRig = buildArm(-1);
-    const rightArmRig = buildArm(1);
+    const accentMat = new THREE.MeshStandardMaterial({
+      color: charData.color, emissive: charData.color, emissiveIntensity: 0.9, roughness: 0.2
+    });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0x1a2230, roughness: 0.35, metalness: 0.8 });
+
+    const auraRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.62, 0.78, 32),
+      new THREE.MeshBasicMaterial({ color: charData.color, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+    );
+    auraRing.rotation.x = -Math.PI / 2;
+    auraRing.position.y = 0.04;
+    root.add(auraRing);
+
+    const weaponMount = new THREE.Group();
+    weaponMount.position.set(0.38, 1.45, 0.25);
 
     const rifle = new THREE.Group();
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.13, 0.85), trimMat);
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.45, 10), accentMat);
-    barrel.rotation.x = Math.PI / 2; barrel.position.z = -0.55;
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.z = 0.55;
     rifle.add(body, barrel);
-    rifle.position.set(0, -0.42, -0.25);
-    rightArmRig.elbowPivot.add(rifle);
+    weaponMount.add(rifle);
 
     const katana = new THREE.Group();
     const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.28, 10), trimMat);
     hilt.rotation.x = Math.PI / 2;
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.065, 1.25), accentMat);
-    blade.position.z = -0.72;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.065, 1.35), accentMat);
+    blade.position.z = 0.75;
     katana.add(hilt, blade);
-    katana.position.set(0, -0.42, -0.15);
     katana.visible = false;
-    rightArmRig.elbowPivot.add(katana);
+    weaponMount.add(katana);
 
-    function buildLeg(side) {
-      const hipPivot = new THREE.Group();
-      hipPivot.position.set(side * (0.145 * wMult), 0.96, 0);
-      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.125 * wMult, 0.10 * wMult, 0.46, 14), armorMat);
-      thigh.position.y = -0.23; thigh.castShadow = true; hipPivot.add(thigh);
-
-      const kneePivot = new THREE.Group();
-      kneePivot.position.y = -0.46;
-      const kneePad = new THREE.Mesh(new THREE.SphereGeometry(0.095 * wMult, 12, 12), accentMat);
-      kneePad.position.z = 0.05; kneePivot.add(kneePad);
-
-      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.095 * wMult, 0.075 * wMult, 0.44, 14), trimMat);
-      shin.position.y = -0.22; shin.castShadow = true; kneePivot.add(shin);
-
-      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.15 * wMult, 0.11, 0.28), armorMat);
-      boot.position.set(0, -0.45, 0.05); boot.castShadow = true; kneePivot.add(boot);
-
-      hipPivot.add(kneePivot);
-      return { hipPivot, kneePivot };
-    }
-
-    const leftLegRig = buildLeg(-1);
-    const rightLegRig = buildLeg(1);
-
-    root.add(leftArmRig.shoulderPivot, rightArmRig.shoulderPivot, leftLegRig.hipPivot, rightLegRig.hipPivot);
-    root.scale.setScalar(scale);
+    root.add(weaponMount);
 
     return {
-      root, headGroup, torso,
-      leftArm: leftArmRig.shoulderPivot, leftElbow: leftArmRig.elbowPivot,
-      rightArm: rightArmRig.shoulderPivot, rightElbow: rightArmRig.elbowPivot,
-      leftLeg: leftLegRig.hipPivot, leftKnee: leftLegRig.kneePivot,
-      rightLeg: rightLegRig.hipPivot, rightKnee: rightLegRig.kneePivot,
-      rifle, katana
+      root, visualBody, mixer, actions, activeAction: 'idle',
+      auraRing, weaponMount, rifle, katana,
+      setAnim(name) {
+        if (!mixer) return;
+        const target = actions[name] || actions['idle'] || Object.values(actions)[0];
+        if (!target || this.activeAction === name) return;
+        const prev = actions[this.activeAction];
+        if (prev) prev.fadeOut(0.16);
+        target.reset().fadeIn(0.16).play();
+        this.activeAction = name;
+      }
     };
   }
   const previewScenes = new Array(0);
@@ -453,7 +416,7 @@
     const isLocal2P = els.modeSelect.value === 'pvp_local';
     els.rosterHint.textContent = isLocal2P
       ? 'Local 2P Mode: Click to set Player 1 (Blue) & Shift+Click to set Player 2 (Amber)'
-      : 'Click a card to select your fighter';
+      : 'Click a card to select your 3D human fighter';
 
     CHARACTERS.forEach((c, idx) => {
       const card = document.createElement('div');
@@ -489,34 +452,33 @@
 
       const box = card.querySelector(`#prev_${c.id}`);
       const pRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      pRenderer.setSize(250, 155);
+      pRenderer.setSize(250, 165);
       pRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       box.appendChild(pRenderer.domElement);
 
       const pScene = new THREE.Scene();
-      pScene.add(new THREE.HemisphereLight(0x88b4ff, 0x1a1412, 1.1));
-      const keyL = new THREE.DirectionalLight(0xffffff, 1.4);
+      pScene.add(new THREE.HemisphereLight(0x99c2ff, 0x1a1412, 1.3));
+      const keyL = new THREE.DirectionalLight(0xffffff, 1.6);
       keyL.position.set(3, 5, 4);
       pScene.add(keyL);
-      const rimL = new THREE.DirectionalLight(c.color, 1.2);
+      const rimL = new THREE.DirectionalLight(c.color, 1.4);
       rimL.position.set(-3, 3, -3);
       pScene.add(rimL);
 
-      const pCam = new THREE.PerspectiveCamera(38, 250 / 155, 0.1, 30);
-      pCam.position.set(0, 1.85, 3.6);
-      pCam.lookAt(0, 1.65, 0);
+      const pCam = new THREE.PerspectiveCamera(36, 250 / 165, 0.1, 30);
+      pCam.position.set(0, 1.55, 3.4);
+      pCam.lookAt(0, 1.35, 0);
 
-      const rig = createSculptedHuman(c, 1.0);
+      const rig = createRealHumanRig(c, 1.35);
       rig.rifle.visible = false;
-      rig.leftElbow.rotation.x = -0.6;
-      rig.rightElbow.rotation.x = -0.8;
       pScene.add(rig.root);
 
       previewScenes.push({ renderer: pRenderer, scene: pScene, camera: pCam, rig, offset: idx * 1.1 });
     });
   }
+
   els.modeSelect.onchange = renderRoster;
-  renderRoster();
+  loadHumanTemplates().then(() => renderRoster());
   const canvas = document.getElementById('gameCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -524,7 +486,7 @@
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x06080e);
@@ -537,8 +499,8 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  scene.add(new THREE.HemisphereLight(0x456085, 0x16100c, 0.95));
-  const dirLight = new THREE.DirectionalLight(0xffe4c4, 1.45);
+  scene.add(new THREE.HemisphereLight(0x5575a5, 0x18120e, 1.05));
+  const dirLight = new THREE.DirectionalLight(0xffe6cc, 1.55);
   dirLight.position.set(28, 48, 22);
   dirLight.castShadow = true;
   dirLight.shadow.mapSize.set(2048, 2048);
@@ -548,7 +510,7 @@
   dirLight.shadow.camera.bottom = -55;
   scene.add(dirLight);
 
-  const rimLight = new THREE.DirectionalLight(0x00f0ff, 0.85);
+  const rimLight = new THREE.DirectionalLight(0x00f0ff, 0.9);
   rimLight.position.set(-30, 20, -40);
   scene.add(rimLight);
 
@@ -660,7 +622,6 @@
     root.scale.setScalar(scale);
     return { root, leftArm, rightArm, leftLeg, rightLeg, weakSpot };
   }
-
   let player = null, player2 = null;
   let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0);
 
@@ -699,8 +660,9 @@
     scene.add(mesh);
     pickups.push({ mesh, bob: Math.random() * 6 });
   }
+
   function createFighter(charData, isP2 = false) {
-    const rig = createSculptedHuman(charData, 1.32);
+    const rig = createRealHumanRig(charData, 1.65);
     rig.root.position.set(isP2 ? 4 : -4, 0, isP2 ? -10 : 16);
     scene.add(rig.root);
     const maxHp = Math.round(charData.stats.hp + (isP2 ? 0 : state.upgrades.hpBonus));
@@ -777,7 +739,6 @@
     document.getElementById('hudObjective').textContent = `Defeat ${bossName}`;
     showCallout(`BOSS AWAKENED: ${bossName}`);
   }
-
   function showCallout(text) {
     const el = document.getElementById('calloutBanner');
     el.textContent = text;
@@ -815,7 +776,6 @@
       if (f.ammo <= 0) { f.reloading = 1.15; AudioEngine.reload(); return; }
       f.ammo--;
       f.attackCd = 0.14;
-      f.rig.rightArm.rotation.x = -1.45;
       AudioEngine.shoot();
       const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: f.char.color }));
       bMesh.position.copy(f.pos).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(forward, 1.1);
@@ -824,9 +784,8 @@
       if (f.ammo === 0) { f.reloading = 1.15; AudioEngine.reload(); }
     } else if (f.weapon === 'sword' && !state.martialOnly) {
       f.attackCd = 0.30;
-      f.rig.rightArm.rotation.x = -2.1;
-      f.rig.rightElbow.rotation.x = -0.3;
-      f.rig.torso.rotation.y = 0.45;
+      f.rig.weaponMount.rotation.y = 1.1;
+      if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.45;
       AudioEngine.slash();
       spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)).addScaledVector(forward, 1.6), f.char.color, 12, 7);
       applyMeleeHit(f, 4.5, Math.round(38 * powerMult), true);
@@ -836,23 +795,19 @@
       f.pos.addScaledVector(forward, 0.35);
       if (f.comboStep === 1) {
         f.attackCd = 0.22;
-        f.rig.leftArm.rotation.x = -1.75;
-        f.rig.leftElbow.rotation.x = -0.2;
-        f.rig.torso.rotation.y = 0.35;
+        if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.35;
         AudioEngine.punch();
+        spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 1.2), f.char.color, 6, 4);
         applyMeleeHit(f, 3.6, Math.round(26 * powerMult), false);
       } else if (f.comboStep === 2) {
         f.attackCd = 0.24;
-        f.rig.rightArm.rotation.x = -1.85;
-        f.rig.rightElbow.rotation.x = -0.25;
-        f.rig.torso.rotation.y = -0.35;
+        if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI - 0.35;
         AudioEngine.punch();
+        spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 1.3), f.char.color, 8, 5);
         applyMeleeHit(f, 3.8, Math.round(32 * powerMult), false);
       } else {
         f.attackCd = 0.36;
-        f.rig.rightLeg.rotation.x = -1.85;
-        f.rig.rightKnee.rotation.x = 0.25;
-        f.rig.torso.rotation.x = -0.22;
+        if (f.rig.visualBody) f.rig.visualBody.rotation.x = -0.22;
         AudioEngine.crit();
         spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)).addScaledVector(forward, 1.5), f.char.color, 16, 8);
         applyMeleeHit(f, 4.3, Math.round(46 * powerMult), true);
@@ -930,10 +885,10 @@
     const ultDmg = Math.round(135 * f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult));
     const targets = state.mode === 'story' ? enemies : [f.isP2 ? player : player2];
     targets.forEach(t => {
-    if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 13.5) dealDamageToTarget(f, t, ultDmg, true);
+      if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 13.5) dealDamageToTarget(f, t, ultDmg, true);
     });
-    }
-    const keys = {};
+  }
+  const keys = {};
   window.addEventListener('keydown', (e) => {
     keys[e.code] = true;
     if (!state.running || !player) return;
@@ -1075,6 +1030,7 @@
 
   function updateFighter(f, dt, moveX, moveZ, sprint, block) {
     if (!f || f.hp <= 0) return;
+    if (f.rig.mixer) f.rig.mixer.update(dt);
     if (f.attackCd > 0) f.attackCd -= dt;
     if (f.dashCd > 0) f.dashCd -= dt;
     if (f.hurtTimer > 0) f.hurtTimer -= dt;
@@ -1092,7 +1048,7 @@
       f.dashTimer -= dt;
       f.pos.x = THREE.MathUtils.clamp(f.pos.x + f.dashDir.x * 26 * dt, -19.5, 19.5);
       f.pos.z = THREE.MathUtils.clamp(f.pos.z + f.dashDir.z * 26 * dt, -116, 26);
-      f.rig.torso.rotation.x = 0.35;
+      f.rig.setAnim('run');
       return;
     }
 
@@ -1123,35 +1079,16 @@
       f.pos.z = THREE.MathUtils.clamp(f.pos.z + nz * spd * dt, -116, 26);
       f.yaw = Math.atan2(nx, nz);
       f.rig.root.rotation.y = f.yaw;
-      f.animTime += dt * (sprint ? 16 : 10);
-
-      const swing = Math.sin(f.animTime);
-      f.rig.leftLeg.rotation.x = swing * 0.72;
-      f.rig.rightLeg.rotation.x = -swing * 0.72;
-      f.rig.leftKnee.rotation.x = Math.max(0, -swing) * 0.65;
-      f.rig.rightKnee.rotation.x = Math.max(0, swing) * 0.65;
-
-      if (f.attackCd <= 0) {
-        f.rig.leftArm.rotation.x = -swing * 0.55;
-        f.rig.rightArm.rotation.x = swing * 0.55;
-        f.rig.leftElbow.rotation.x = -0.45;
-        f.rig.rightElbow.rotation.x = -0.45;
-        f.rig.torso.rotation.y *= 0.8;
-        f.rig.torso.rotation.x = f.hurtTimer > 0 ? -0.35 : 0.08;
-      }
+      f.rig.setAnim(sprint ? 'run' : 'walk');
     } else {
-      f.animTime += dt * 2.5;
-      f.rig.leftLeg.rotation.x *= 0.82;
-      f.rig.rightLeg.rotation.x *= 0.82;
-      f.rig.leftKnee.rotation.x *= 0.82;
-      f.rig.rightKnee.rotation.x *= 0.82;
-      if (f.attackCd <= 0) {
-        f.rig.torso.rotation.y *= 0.82;
-        f.rig.torso.rotation.x = f.hurtTimer > 0 ? -0.38 : Math.sin(f.animTime) * 0.03;
-        f.rig.leftArm.rotation.x = f.blocking ? -1.45 : -0.25 + Math.sin(f.animTime) * 0.05;
-        f.rig.rightArm.rotation.x = f.blocking ? -1.45 : -0.25 - Math.sin(f.animTime) * 0.05;
-        f.rig.leftElbow.rotation.x = f.blocking ? -0.9 : -0.65;
-        f.rig.rightElbow.rotation.x = f.blocking ? -0.9 : -0.65;
+      f.rig.setAnim('idle');
+    }
+
+    if (f.attackCd <= 0) {
+      f.rig.weaponMount.rotation.y *= 0.8;
+      if (f.rig.visualBody) {
+        f.rig.visualBody.rotation.y = THREE.MathUtils.lerp(f.rig.visualBody.rotation.y, Math.PI, 0.25);
+        f.rig.visualBody.rotation.x = f.hurtTimer > 0 ? -0.25 : THREE.MathUtils.lerp(f.rig.visualBody.rotation.x, 0, 0.25);
       }
     }
   }
@@ -1177,7 +1114,7 @@
         const stopDist = e.isBoss ? 4.2 : 2.7;
         if (dist > stopDist) {
           toPlayer.normalize();
-                    e.pos.addScaledVector(toPlayer, e.speed * dt);
+          e.pos.addScaledVector(toPlayer, e.speed * dt);
           e.animTime += dt * 9;
           e.rig.leftLeg.rotation.x = Math.sin(e.animTime) * 0.6;
           e.rig.rightLeg.rotation.x = -Math.sin(e.animTime) * 0.6;
@@ -1262,7 +1199,6 @@
       document.getElementById('comboMult').textContent = `${(1 + Math.min(0.6, state.combo * 0.02)).toFixed(2)}x DAMAGE`;
     } else comboBox.classList.add('hidden');
   }
-
   function animate(now) {
     requestAnimationFrame(animate);
     const rawDt = Math.min(0.05, (now - lastTime) / 1000);
@@ -1271,8 +1207,8 @@
 
     if (!state.running) {
       previewScenes.forEach(p => {
+        if (p.rig.mixer) p.rig.mixer.update(rawDt);
         p.rig.root.rotation.y = Math.sin(now * 0.0012 + p.offset) * 0.65;
-        p.rig.torso.position.y = 1.12 + Math.sin(now * 0.003 + p.offset) * 0.02;
         p.renderer.render(p.scene, p.camera);
       });
       const angle = now * 0.00025;
@@ -1347,7 +1283,6 @@
         projectiles.splice(i, 1);
       }
     }
-
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       const s = shockwaves[i];
       s.life -= dt;
