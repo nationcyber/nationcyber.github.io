@@ -461,44 +461,36 @@
     auraRing.position.y = 0.04;
     root.add(auraRing);
 
-    // Full-scale Weapon Mount attached to Right Hand Bone
+      // World-scaled Weapon Mount synced to Right Hand Bone so it never shrinks inside Mixamo bones
     const weaponMount = new THREE.Group();
-    const wScale = rightHandBone ? boneUnit * 0.95 : 1.0;
+    weaponMount.position.set(0.36, 1.42, 0.35);
+    root.add(weaponMount);
 
-    if (rightHandBone) {
-      weaponMount.position.set(0, 0.08 * boneUnit, 0.04 * boneUnit);
-      weaponMount.rotation.set(Math.PI / 2, 0, 0);
-      rightHandBone.add(weaponMount);
-    } else {
-      weaponMount.position.set(0.38, 1.45, 0.25);
-      root.add(weaponMount);
-    }
-
-    // Detailed Cyber Assault Rifle
+    // Detailed Cyber Assault Rifle (clearly visible in hand)
     const rifle = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.09 * wScale, 0.15 * wScale, 0.92 * wScale), darkArmorMat);
-    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08 * wScale, 0.18 * wScale, 0.28 * wScale), darkArmorMat);
-    stock.position.set(0, -0.02 * wScale, -0.46 * wScale);
-    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.07 * wScale, 0.24 * wScale, 0.12 * wScale), accentMat);
-    mag.position.set(0, -0.15 * wScale, 0.1 * wScale);
-    const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * wScale, 0.03 * wScale, 0.24 * wScale, 10), accentMat);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.17, 1.05), darkArmorMat);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.20, 0.32), darkArmorMat);
+    stock.position.set(0, -0.02, -0.52);
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.28, 0.14), accentMat);
+    mag.position.set(0, -0.18, 0.12);
+    const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.28, 10), accentMat);
     scope.rotation.x = Math.PI / 2;
-    scope.position.set(0, 0.11 * wScale, 0.05 * wScale);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * wScale, 0.025 * wScale, 0.52 * wScale, 10), accentMat);
+    scope.position.set(0, 0.13, 0.05);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.58, 10), accentMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.z = 0.62 * wScale;
+    barrel.position.z = 0.72;
     rifle.add(body, stock, mag, scope, barrel);
     weaponMount.add(rifle);
 
-    // Glowing Cyber Katana
+    // Glowing Cyber Katana (clearly visible in hand)
     const katana = new THREE.Group();
-    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.028 * wScale, 0.028 * wScale, 0.32 * wScale, 10), darkArmorMat);
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.36, 10), darkArmorMat);
     hilt.rotation.x = Math.PI / 2;
-    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * wScale, 0.07 * wScale, 0.025 * wScale, 12), accentMat);
+    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.03, 12), accentMat);
     guard.rotation.x = Math.PI / 2;
-    guard.position.z = 0.17 * wScale;
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.022 * wScale, 0.065 * wScale, 1.55 * wScale), accentMat);
-    blade.position.z = 0.94 * wScale;
+    guard.position.z = 0.20;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.075, 1.75), accentMat);
+    blade.position.z = 1.08;
     katana.add(hilt, guard, blade);
     katana.visible = false;
     weaponMount.add(katana);
@@ -507,9 +499,16 @@
       obj.frustumCulled = false;
     });
 
+    const _handWorld = new THREE.Vector3();
     return {
       root, visualBody, mixer, actions, activeAction: 'idle',
-      auraRing, weaponMount, rifle, katana,
+      auraRing, weaponMount, rifle, katana, rightHandBone,
+      syncWeaponToHand() {
+        if (!rightHandBone) return;
+        rightHandBone.getWorldPosition(_handWorld);
+        root.worldToLocal(_handWorld);
+        weaponMount.position.copy(_handWorld);
+      },
       setAnim(name) {
         if (!mixer) return;
         const target = actions[name] || actions['idle'] || Object.values(actions)[0];
@@ -879,10 +878,32 @@
     const chargeGain = (isCrit ? 16 : 9) * f.char.stats.ultRate * (f.isP2 ? 1 : state.upgrades.ultMult);
     f.ult = Math.min(100, f.ult + chargeGain);
   }
+  function aimFighterAtNearestTarget(f, maxRange) {
+    const targets = state.mode === 'story' ? enemies : [f.isP2 ? player : player2];
+    let best = null;
+    let bestDist = maxRange;
+    targets.forEach(t => {
+      if (!t || t.hp <= 0) return;
+      const d = f.pos.distanceTo(t.pos);
+      if (d < bestDist) {
+        bestDist = d;
+        best = t;
+      }
+    });
+    if (best) {
+      const dx = best.pos.x - f.pos.x;
+      const dz = best.pos.z - f.pos.z;
+      f.yaw = Math.atan2(dx, dz);
+      f.rig.root.rotation.y = f.yaw;
+    }
+  }
 
   function performAttack(f) {
     if (!f || f.attackCd > 0 || f.stunTimer > 0 || f.blocking) return;
     const powerMult = f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult) * (1 + Math.min(0.6, state.combo * 0.02));
+
+    // Auto-direct fighter toward nearest enemy before shooting or swinging
+    aimFighterAtNearestTarget(f, f.weapon === 'rifle' ? 42 : 7.5);
     const forward = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
 
     if (f.weapon === 'rifle' && !state.martialOnly) {
@@ -891,40 +912,53 @@
       f.ammo--;
       f.attackCd = 0.14;
       AudioEngine.shoot();
-      const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: f.char.color }));
-      bMesh.position.copy(f.pos).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(forward, 1.1);
+      const bMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 8), new THREE.MeshBasicMaterial({ color: f.char.color }));
+      bMesh.position.copy(f.pos).add(new THREE.Vector3(0, 1.85, 0)).addScaledVector(forward, 1.3);
       scene.add(bMesh);
-      projectiles.push({ mesh: bMesh, vel: forward.clone().multiplyScalar(46), owner: f, dmg: Math.round(18 * powerMult), life: 1.4 });
+      projectiles.push({ mesh: bMesh, vel: forward.clone().multiplyScalar(48), owner: f, dmg: Math.round(18 * powerMult), life: 1.4 });
       if (f.ammo === 0) { f.reloading = 1.15; AudioEngine.reload(); }
     } else if (f.weapon === 'sword' && !state.martialOnly) {
-      f.attackCd = 0.30;
-      f.rig.weaponMount.rotation.y = 1.1;
-      if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.45;
+      f.attackCd = 0.28;
+      f.pos.addScaledVector(forward, 0.45);
+      f.rig.weaponMount.rotation.set(0.35, 1.35, -0.4);
+      if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.55;
       AudioEngine.slash();
-      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)).addScaledVector(forward, 1.6), f.char.color, 12, 7);
-      applyMeleeHit(f, 4.5, Math.round(38 * powerMult), true);
+
+      // Visible glowing katana slash arc in front of fighter
+      const slashArc = new THREE.Mesh(
+        new THREE.RingGeometry(1.1, 2.8, 24, 1, -Math.PI * 0.4, Math.PI * 0.8),
+        new THREE.MeshBasicMaterial({ color: f.char.color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+      );
+      slashArc.rotation.x = -Math.PI / 2;
+      slashArc.rotation.z = -f.yaw + Math.PI / 2;
+      slashArc.position.set(f.pos.x + forward.x * 1.1, 1.45, f.pos.z + forward.z * 1.1);
+      scene.add(slashArc);
+      shockwaves.push({ mesh: slashArc, radius: 1.15, life: 0.22 });
+
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)).addScaledVector(forward, 1.8), f.char.color, 14, 8);
+      applyMeleeHit(f, 5.2, Math.round(40 * powerMult), true);
     } else {
       f.comboStep = (f.comboStep % 3) + 1;
       f.comboResetTimer = 0.95;
-      f.pos.addScaledVector(forward, 0.35);
+      f.pos.addScaledVector(forward, 0.4);
       if (f.comboStep === 1) {
         f.attackCd = 0.22;
         if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.35;
         AudioEngine.punch();
         spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 1.2), f.char.color, 6, 4);
-        applyMeleeHit(f, 3.6, Math.round(26 * powerMult), false);
+        applyMeleeHit(f, 4.0, Math.round(26 * powerMult), false);
       } else if (f.comboStep === 2) {
         f.attackCd = 0.24;
         if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI - 0.35;
         AudioEngine.punch();
         spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 1.3), f.char.color, 8, 5);
-        applyMeleeHit(f, 3.8, Math.round(32 * powerMult), false);
+        applyMeleeHit(f, 4.2, Math.round(32 * powerMult), false);
       } else {
         f.attackCd = 0.36;
         if (f.rig.visualBody) f.rig.visualBody.rotation.x = -0.22;
         AudioEngine.crit();
         spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)).addScaledVector(forward, 1.5), f.char.color, 16, 8);
-        applyMeleeHit(f, 4.3, Math.round(46 * powerMult), true);
+        applyMeleeHit(f, 4.8, Math.round(46 * powerMult), true);
       }
     }
   }
@@ -935,9 +969,9 @@
     targets.forEach(t => {
       if (!t || t.hp <= 0) return;
       const toTarget = new THREE.Vector3().subVectors(t.pos, attacker.pos);
-      if (toTarget.length() <= range + (t.isBoss ? 1.6 : 0.4)) {
+      if (toTarget.length() <= range + (t.isBoss ? 1.8 : 0.6)) {
         toTarget.normalize();
-        if (forward.dot(toTarget) > 0.25) dealDamageToTarget(attacker, t, dmg, isFinisher);
+        if (forward.dot(toTarget) > -0.1) dealDamageToTarget(attacker, t, dmg, isFinisher);
       }
     });
   }
@@ -1149,6 +1183,7 @@
   function updateFighter(f, dt, moveX, moveZ, sprint, block) {
     if (!f || f.hp <= 0) return;
     if (f.rig.mixer) f.rig.mixer.update(dt);
+    if (f.rig.syncWeaponToHand) f.rig.syncWeaponToHand();
     if (f.attackCd > 0) f.attackCd -= dt;
     if (f.dashCd > 0) f.dashCd -= dt;
     if (f.hurtTimer > 0) f.hurtTimer -= dt;
@@ -1201,9 +1236,10 @@
     } else {
       f.rig.setAnim('idle');
     }
-
     if (f.attackCd <= 0) {
-      f.rig.weaponMount.rotation.y *= 0.8;
+      f.rig.weaponMount.rotation.x *= 0.78;
+      f.rig.weaponMount.rotation.y *= 0.78;
+      f.rig.weaponMount.rotation.z *= 0.78;
       if (f.rig.visualBody) {
         f.rig.visualBody.rotation.y = THREE.MathUtils.lerp(f.rig.visualBody.rotation.y, Math.PI, 0.25);
         f.rig.visualBody.rotation.x = f.hurtTimer > 0 ? -0.25 : THREE.MathUtils.lerp(f.rig.visualBody.rotation.x, 0, 0.25);
