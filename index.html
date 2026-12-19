@@ -278,10 +278,10 @@
     { id: 'lifesteal', title: 'Vampiric Cyber-Siphon', desc: 'Heal 4 HP on every hit or weak-spot critical.' },
     { id: 'parry', title: 'Shockwave Parry', desc: 'Perfect Parries release a blast that stuns attackers.' }
   ];
-
   const state = {
     mode: 'story', difficulty: 'normal', level: 1, p1Char: CHARACTERS[0], p2Char: CHARACTERS[1],
-    running: false, hitStop: 0, shake: 0, combo: 0, comboTimer: 0, zoneStage: 'servants', martialOnly: false,
+    running: false, hitStop: 0, slowMo: 0, shake: 0, combo: 0, comboTimer: 0, zoneStage: 'servants', martialOnly: false,
+    pvp: { round: 1, p1Wins: 0, p2Wins: 0, titleLabel: '', isAI: true, roundOver: false, finalKillActive: false, focusPos: null },
     upgrades: { hpBonus: 0, dmgMult: 1, spdMult: 1, ultMult: 1, lifesteal: false, parryBlast: false },
     tournament: { round: 0, fighters: new Array(0) }
   };
@@ -875,14 +875,14 @@
     clearTimeout(box._t);
     box._t = setTimeout(() => box.classList.add('hidden'), 4600);
   }
-
   function registerComboHit(f, isCrit = false) {
     if (!f.isP2) {
       state.combo++;
       state.comboTimer = 3.2;
       if (state.upgrades.lifesteal) f.hp = Math.min(f.maxHp, f.hp + 4);
     }
-    const chargeGain = (isCrit ? 16 : 9) * f.char.stats.ultRate * (f.isP2 ? 1 : state.upgrades.ultMult);
+    const modeBoost = state.mode !== 'story' ? 1.8 : 1.0;
+    const chargeGain = (isCrit ? 18 : 11) * modeBoost * f.char.stats.ultRate * (f.isP2 ? 1 : state.upgrades.ultMult);
     f.ult = Math.min(100, f.ult + chargeGain);
   }
   function aimFighterAtNearestTarget(f, maxRange) {
@@ -982,32 +982,62 @@
       }
     });
   }
-
   function dealDamageToTarget(attacker, target, dmg, isCrit = false) {
     if (target.dashTimer && target.dashTimer > 0) return;
     if (target.char && target.blocking) {
-      if (target.blockTime < 0.28) {
+      if (target.blockTime < 0.32) {
         AudioEngine.parry();
-        state.hitStop = 0.07;
+        state.hitStop = 0.08;
         state.shake = 0.35;
-        attacker.stunTimer = 1.25;
-        target.ult = Math.min(100, target.ult + 22);
-        spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x00f0ff, 20, 9);
+        attacker.stunTimer = 1.3;
+        target.ult = Math.min(100, target.ult + 28);
+        spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x00f0ff, 22, 10);
         showCallout('PERFECT PARRY!');
         return;
       }
-      dmg = Math.round(dmg * 0.25);
+      dmg = Math.round(dmg * 0.22);
+      target.ult = Math.min(100, target.ult + 10);
+      spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x38b6ff, 10, 5);
       AudioEngine.punch();
     }
+
     const finalDmg = isCrit ? Math.round(dmg * 1.35) : dmg;
+    const isMatchPoint = (state.mode !== 'story') && (
+      (attacker === player && state.pvp.p1Wins >= 1) ||
+      (attacker === player2 && state.pvp.p2Wins >= 1)
+    );
+
+    // Trigger dramatic FINAL KILL slow-motion cinematography on match-winning blow!
+    if (isMatchPoint && target.hp > 0 && (target.hp - finalDmg <= 0) && !state.pvp.finalKillActive) {
+      state.pvp.finalKillActive = true;
+      state.pvp.focusPos = target.pos.clone();
+      state.slowMo = 1.65;
+      state.hitStop = 0.14;
+      state.shake = 0.75;
+      AudioEngine.ultimate();
+      AudioEngine.bossRoar();
+      showCallout('FINAL KILL!');
+      spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0xff2a55, 48, 16);
+      spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), attacker.char.color, 36, 14);
+      const killRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.7, 2.2, 32),
+        new THREE.MeshBasicMaterial({ color: 0xff2a55, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })
+      );
+      killRing.rotation.x = -Math.PI / 2;
+      killRing.position.set(target.pos.x, 0.2, target.pos.z);
+      scene.add(killRing);
+      shockwaves.push({ mesh: killRing, radius: 1, life: 0.9 });
+    }
+
     target.hp = Math.max(0, target.hp - finalDmg);
-    target.hurtTimer = 0.16;
+    target.hurtTimer = 0.18;
     registerComboHit(attacker, isCrit);
-    spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), isCrit ? 0xff9d2e : attacker.char.color, isCrit ? 16 : 9, 7);
+    spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), isCrit ? 0xff9d2e : attacker.char.color, isCrit ? 18 : 10, 7);
+
     if (isCrit || finalDmg >= 45) {
       AudioEngine.crit();
-      state.hitStop = 0.04;
-      state.shake = Math.min(0.45, state.shake + 0.18);
+      state.hitStop = Math.max(state.hitStop, 0.05);
+      state.shake = Math.min(0.55, state.shake + 0.22);
     }
     if (target.isBoss && target.phase === 1 && target.hp <= target.maxHp * 0.5) {
       target.phase = 2;
@@ -1095,25 +1125,87 @@
     els.menuReturnBtn.classList.remove('hidden');
   }
 
-  function startPvPMatch(c1, c2, isAI, titleLabel) {
+  function startPvPMatch(c1, c2, isAI, titleLabel, resetSeries = true) {
     hideAllScreens();
     state.martialOnly = true;
+    state.slowMo = 0;
+    if (resetSeries) {
+      state.pvp = { round: 1, p1Wins: 0, p2Wins: 0, titleLabel, isAI, roundOver: false, finalKillActive: false, focusPos: null };
+    } else {
+      state.pvp.roundOver = false;
+      state.pvp.finalKillActive = false;
+      state.pvp.focusPos = null;
+    }
+
     clearEntities();
     if (!scene.children.includes(worldGroup)) scene.add(worldGroup);
     buildArena();
+
     player = createFighter(c1, false);
     player2 = createFighter(c2, true);
     player2.isAI = isAI;
-    camera.position.set(0, 8.5, 22);
-    camera.lookAt(0, 2.2, 2);
+
+    // Face each other in classic Mortal Kombat duel stance (hands, legs & powers only)
+    player.pos.set(-5.2, 0, 6);
+    player.yaw = Math.PI / 2;
+    player.rig.root.rotation.y = player.yaw;
+
+    player2.pos.set(5.2, 0, 6);
+    player2.yaw = -Math.PI / 2;
+    player2.rig.root.rotation.y = player2.yaw;
+
+    camera.position.set(0, 5.2, 18.5);
+    camera.lookAt(0, 2.0, 6);
+
     document.getElementById('p2Hud').classList.remove('hidden');
     document.getElementById('bossHud').classList.add('hidden');
-    document.getElementById('hudStageTitle').textContent = titleLabel;
-    document.getElementById('hudObjective').textContent = 'Hands, Legs & Signature Powers Only — No Rifles or Blades';
-    showCallout('FIGHT!');
+    document.getElementById('hudStageTitle').textContent = `${titleLabel} — ROUND ${state.pvp.round} OF 3`;
+    document.getElementById('hudObjective').textContent = `${c1.name} [${state.pvp.p1Wins}]  VS  [${state.pvp.p2Wins}] ${c2.name} • Hands, Legs, Blocks & Special Powers`;
+
+    const roundCall = state.pvp.round === 3 ? 'FINAL ROUND 3 — FIGHT!' : `ROUND ${state.pvp.round} — FIGHT!`;
+    showCallout(roundCall);
+    AudioEngine.victory();
+
     state.running = true;
     els.hud.classList.remove('hidden');
     els.menuReturnBtn.classList.remove('hidden');
+  }
+
+  function handlePvPRoundEnd(p1WonRound) {
+    if (state.pvp.roundOver) return;
+    state.pvp.roundOver = true;
+
+    if (p1WonRound) {
+      state.pvp.p1Wins++;
+      if (!state.pvp.finalKillActive) {
+        AudioEngine.victory();
+        showCallout(`${player.char.name} WINS ROUND ${state.pvp.round}!`);
+      }
+    } else {
+      state.pvp.p2Wins++;
+      if (!state.pvp.finalKillActive) {
+        AudioEngine.defeat();
+        showCallout(`${player2.char.name} WINS ROUND ${state.pvp.round}!`);
+      }
+    }
+
+    const delay = state.pvp.finalKillActive ? 2200 : 1500;
+    setTimeout(() => {
+      state.slowMo = 0;
+      if (state.pvp.p1Wins >= 2) {
+        if (state.mode === 'tournament') advanceTournament();
+        else endMatchScreen(`${player.char.name} WINS (${state.pvp.p1Wins}–${state.pvp.p2Wins})!`, `Dominated Best-of-3 Cyber Martial Combat!`);
+      } else if (state.pvp.p2Wins >= 2) {
+        endMatchScreen(`${player2.char.name} WINS (${state.pvp.p2Wins}–${state.pvp.p1Wins})!`, `${player.char.name} fell in Best-of-3 Martial Combat.`);
+      } else {
+        const savedP1Ult = player ? player.ult : 0;
+        const savedP2Ult = player2 ? player2.ult : 0;
+        state.pvp.round++;
+        startPvPMatch(state.p1Char, player2.char, state.pvp.isAI, state.pvp.titleLabel, false);
+        if (player) player.ult = savedP1Ult;
+        if (player2) player2.ult = savedP2Ult;
+      }
+    }, delay);
   }
   function initTournament() {
     const pool = [...CHARACTERS, CHARACTERS[0], CHARACTERS[2]].sort(() => Math.random() - 0.5);
@@ -1234,6 +1326,11 @@
     } else {
       f.blocking = false;
       f.blockTime = 0;
+    }
+      if (f.rig.auraRing) {
+      f.rig.auraRing.material.color.setHex(f.blocking ? 0x38b6ff : f.char.color);
+      f.rig.auraRing.material.opacity = f.blocking ? 0.92 : 0.55;
+      f.rig.auraRing.scale.setScalar(f.blocking ? 1.25 : 1.0);
     }
 
     const moving = (moveX !== 0 || moveZ !== 0);
@@ -1394,13 +1491,17 @@
       renderer.render(scene, camera);
       return;
     }
-
     if (state.hitStop > 0) {
       state.hitStop -= rawDt;
       renderer.render(scene, camera);
       return;
     }
-    const dt = rawDt;
+
+    let dt = rawDt;
+    if (state.slowMo > 0) {
+      state.slowMo -= rawDt;
+      dt = rawDt * 0.25;
+    }
 
     if (state.comboTimer > 0) {
       state.comboTimer -= dt;
@@ -1418,11 +1519,29 @@
       if (player2.isAI) {
         const toP1 = new THREE.Vector3().subVectors(player.pos, player2.pos);
         const dist = toP1.length();
-        if (player2.ult >= 100 && dist < 11) triggerUltimate(player2);
-        if (dist > 3.2) updateFighter(player2, dt, toP1.x, toP1.z, dist > 10, false);
-        else {
-          updateFighter(player2, dt, 0, 0, false, Math.random() < 0.04);
-          performAttack(player2);
+        player2.yaw = Math.atan2(toP1.x, toP1.z);
+        player2.rig.root.rotation.y = player2.yaw;
+
+        // Tactical MK-style AI: use special powers, block incoming combos, dash & counter-strike
+        if (player2.ult >= 100 && dist < 11.5) {
+          triggerUltimate(player2);
+        } else if (player.attackCd > 0.08 && dist < 4.5 && Math.random() < 0.45) {
+          // Raise guard to block or parry player's combo
+          updateFighter(player2, dt, 0, 0, false, true);
+        } else if (player2.hurtTimer > 0 && player2.stamina > 30 && Math.random() < 0.12) {
+          // Tactical back-dash out of pressure
+          player2.yaw = Math.atan2(-toP1.x, -toP1.z);
+          performDash(player2);
+        } else if (dist > 3.1) {
+          const strafe = Math.sin(now * 0.0025) * 0.45;
+          const perpX = -toP1.z / Math.max(0.1, dist) * strafe;
+          const perpZ = toP1.x / Math.max(0.1, dist) * strafe;
+          updateFighter(player2, dt, toP1.x + perpX, toP1.z + perpZ, dist > 9, false);
+        } else {
+          // Close-range exchange: alternate combos and guard stances
+          const guardCycle = Math.sin(now * 0.004) > 0.65;
+          updateFighter(player2, dt, 0, 0, false, guardCycle);
+          if (!guardCycle && Math.random() < 0.16) performAttack(player2);
         }
       } else {
         let m2X = 0, m2Z = 0;
@@ -1460,6 +1579,7 @@
         projectiles.splice(i, 1);
       }
     }
+
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       const s = shockwaves[i];
       s.life -= dt;
@@ -1496,37 +1616,57 @@
       }
     }
 
-    if (player && player.hp <= 0) {
-      AudioEngine.defeat();
-      endMatchScreen('DEFEATED', `${player.char.name} fell in combat. Rise again and strike harder.`);
-    } else if (player2 && player2.hp <= 0 && state.mode !== 'story') {
-      AudioEngine.victory();
-      if (state.mode === 'tournament') advanceTournament();
-      else endMatchScreen(`${player.char.name} WINS!`, 'Dominated the Cyber Martial Arena!');
+    if (state.mode === 'story') {
+      if (player && player.hp <= 0) {
+        AudioEngine.defeat();
+        endMatchScreen('DEFEATED', `${player.char.name} fell in combat. Rise again and strike harder.`);
+      }
+    } else if (!state.pvp.roundOver) {
+      if (player && player.hp <= 0) handlePvPRoundEnd(false);
+      else if (player2 && player2.hp <= 0) handlePvPRoundEnd(true);
     }
 
+    // Master Cinematography Camera
     let camTargetX = player.pos.x;
+    let camTargetY = 2.1;
     let camTargetZ = player.pos.z - 4;
     let camPosX = player.pos.x + 1.4;
     let camPosY = 5.4;
     let camPosZ = player.pos.z + 9.2;
+
     if (player2 && state.mode !== 'story') {
-      const midX = (player.pos.x + player2.pos.x) * 0.5;
-      const midZ = (player.pos.z + player2.pos.z) * 0.5;
-      const sep = Math.max(10, player.pos.distanceTo(player2.pos) * 0.95);
-      camTargetX = midX;
-      camTargetZ = midZ;
-      camPosX = midX + sep * 0.85;
-      camPosY = 6.5 + sep * 0.25;
-      camPosZ = midZ + sep * 0.85;
+      if (state.pvp.finalKillActive && state.pvp.focusPos) {
+        // Dramatic tight orbiting slow-mo close-up on the FINAL KILL blow!
+        const orbit = now * 0.003;
+        camTargetX = state.pvp.focusPos.x;
+        camTargetY = 1.85;
+        camTargetZ = state.pvp.focusPos.z;
+        camPosX = state.pvp.focusPos.x + Math.cos(orbit) * 4.6;
+        camPosY = 2.9;
+        camPosZ = state.pvp.focusPos.z + Math.sin(orbit) * 4.6;
+      } else {
+        // Dynamic Mortal Kombat side-angle cinematography that frames both fighters
+        const midX = (player.pos.x + player2.pos.x) * 0.5;
+        const midZ = (player.pos.z + player2.pos.z) * 0.5;
+        const rawDist = player.pos.distanceTo(player2.pos);
+        const sep = THREE.MathUtils.clamp(rawDist * 0.95, 7.2, 16.5);
+        const subtlePan = Math.sin(now * 0.0008) * 1.8;
+        camTargetX = midX;
+        camTargetY = 1.9;
+        camTargetZ = midZ;
+        camPosX = midX + subtlePan;
+        camPosY = 3.8 + sep * 0.22;
+        camPosZ = midZ + sep * 1.18;
+      }
     }
+
     if (state.shake > 0) {
       camPosX += (Math.random() - 0.5) * state.shake;
       camPosY += (Math.random() - 0.5) * state.shake;
-      state.shake = Math.max(0, state.shake - dt * 1.8);
+      state.shake = Math.max(0, state.shake - rawDt * 1.8);
     }
-    camera.position.lerp(new THREE.Vector3(camPosX, camPosY, camPosZ), 0.14);
-    camera.lookAt(camTargetX, 2.2, camTargetZ);
+    camera.position.lerp(new THREE.Vector3(camPosX, camPosY, camPosZ), state.pvp.finalKillActive ? 0.22 : 0.14);
+    camera.lookAt(camTargetX, camTargetY, camTargetZ);
 
     updateHUD();
     renderer.render(scene, camera);
