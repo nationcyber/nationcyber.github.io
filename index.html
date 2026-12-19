@@ -503,6 +503,10 @@
     katana.visible = false;
     weaponMount.add(katana);
 
+    root.traverse((obj) => {
+      obj.frustumCulled = false;
+    });
+
     return {
       root, visualBody, mixer, actions, activeAction: 'idle',
       auraRing, weaponMount, rifle, katana,
@@ -1020,12 +1024,14 @@
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   canvas.addEventListener('mousedown', () => { if (state.running && player) performAttack(player); });
 
-  function startStoryLevel(lvl) {
+    function startStoryLevel(lvl) {
     state.level = lvl;
     state.martialOnly = (lvl % 5 === 0 && lvl < 20);
     clearEntities();
     buildArena();
     player = createFighter(state.p1Char, false);
+    camera.position.set(player.pos.x + 1.4, 5.4, player.pos.z + 9.2);
+    camera.lookAt(player.pos.x, 2.2, player.pos.z - 4);
     document.getElementById('p2Hud').classList.add('hidden');
     document.getElementById('bossHud').classList.add('hidden');
     document.getElementById('hudStageTitle').textContent = `LEVEL ${lvl} / 20 — ${state.martialOnly ? 'MARTIAL ARTS DUEL' : 'SECTOR ASSAULT'}`;
@@ -1042,6 +1048,8 @@
     player = createFighter(c1, false);
     player2 = createFighter(c2, true);
     player2.isAI = isAI;
+    camera.position.set(0, 8.5, 22);
+    camera.lookAt(0, 2.2, 2);
     document.getElementById('p2Hud').classList.remove('hidden');
     document.getElementById('bossHud').classList.add('hidden');
     document.getElementById('hudStageTitle').textContent = titleLabel;
