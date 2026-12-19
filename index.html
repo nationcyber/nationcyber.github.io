@@ -1119,6 +1119,7 @@
     state.running = false;
     els.hud.classList.add('hidden');
     els.tourney.classList.remove('hidden');
+    els.tourney.style.display = 'flex';
     els.menuReturnBtn.classList.remove('hidden');
     const roundNames = { 1: 'QUARTERFINALS', 2: 'SEMIFINALS', 3: 'GRAND FINAL' };
     document.getElementById('tournRoundTitle').textContent = `CYBER TOURNAMENT — ${roundNames[state.tournament.round]}`;
@@ -1133,7 +1134,6 @@
       list.appendChild(div);
     }
   }
-
   document.getElementById('nextTournMatchBtn').onclick = () => {
     els.tourney.classList.add('hidden');
     const f = state.tournament.fighters;
@@ -1157,11 +1157,11 @@
       showTournamentBracket();
     }
   }
-
   function showUpgradeScreen() {
     state.running = false;
     els.hud.classList.add('hidden');
     els.upgrade.classList.remove('hidden');
+    els.upgrade.style.display = 'flex';
     document.getElementById('upgradeTitle').textContent = `LEVEL ${state.level} COMPLETE`;
     const grid = document.getElementById('upgradeGrid');
     grid.innerHTML = '';
@@ -1178,16 +1178,17 @@
         if (u.id === 'lifesteal') state.upgrades.lifesteal = true;
         if (u.id === 'parry') state.upgrades.parryBlast = true;
         els.upgrade.classList.add('hidden');
+        els.upgrade.style.display = 'none';
         startStoryLevel(state.level + 1);
       };
       grid.appendChild(card);
     });
   }
-
-  function endMatchScreen(title, desc) {
+ function endMatchScreen(title, desc) {
     state.running = false;
     els.hud.classList.add('hidden');
     els.end.classList.remove('hidden');
+    els.end.style.display = 'flex';
     document.getElementById('endTitle').textContent = title;
     document.getElementById('endBody').textContent = desc;
   }
