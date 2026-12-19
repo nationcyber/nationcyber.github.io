@@ -1057,11 +1057,24 @@
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   canvas.addEventListener('mousedown', () => { if (state.running && player) performAttack(player); });
+  function hideAllScreens() {
+    [els.intro, els.upgrade, els.tourney, els.end].forEach(el => {
+      if (el) {
+        el.classList.add('hidden');
+        el.style.display = 'none';
+      }
+    });
+    canvas.style.display = 'block';
+    canvas.style.visibility = 'visible';
+    canvas.style.opacity = '1';
+  }
 
-    function startStoryLevel(lvl) {
+  function startStoryLevel(lvl) {
+    hideAllScreens();
     state.level = lvl;
     state.martialOnly = (lvl % 5 === 0 && lvl < 20);
     clearEntities();
+    if (!scene.children.includes(worldGroup)) scene.add(worldGroup);
     buildArena();
     player = createFighter(state.p1Char, false);
     camera.position.set(player.pos.x + 1.4, 5.4, player.pos.z + 9.2);
@@ -1076,8 +1089,10 @@
   }
 
   function startPvPMatch(c1, c2, isAI, titleLabel) {
+    hideAllScreens();
     state.martialOnly = true;
     clearEntities();
+    if (!scene.children.includes(worldGroup)) scene.add(worldGroup);
     buildArena();
     player = createFighter(c1, false);
     player2 = createFighter(c2, true);
@@ -1093,7 +1108,6 @@
     els.hud.classList.remove('hidden');
     els.menuReturnBtn.classList.remove('hidden');
   }
-
   function initTournament() {
     const pool = [...CHARACTERS, CHARACTERS[0], CHARACTERS[2]].sort(() => Math.random() - 0.5);
     if (!pool.includes(state.p1Char)) pool[0] = state.p1Char;
@@ -1516,7 +1530,7 @@
     state.mode = els.modeSelect.value;
     state.difficulty = els.diffSelect.value;
     state.upgrades = { hpBonus: 0, dmgMult: 1, spdMult: 1, ultMult: 1, lifesteal: false, parryBlast: false };
-    els.intro.classList.add('hidden');
+    hideAllScreens();
     if (state.mode === 'story') startStoryLevel(parseInt(els.startLevelSelect.value, 10) || 1);
     else if (state.mode === 'pvp_local') startPvPMatch(state.p1Char, state.p2Char, false, '1v1 LOCAL DUEL — MARTIAL & POWERS');
     else if (state.mode === 'pvp_ai') startPvPMatch(state.p1Char, CHARACTERS.find(c => c.id !== state.p1Char.id) || CHARACTERS[1], true, '1v1 CYBER DUEL vs AI');
@@ -1524,7 +1538,7 @@
   };
 
   document.getElementById('retryBtn').onclick = () => {
-    els.end.classList.add('hidden');
+    hideAllScreens();
     if (state.mode === 'story') startStoryLevel(state.level);
     else if (state.mode === 'tournament') initTournament();
     else document.getElementById('launchBtn').click();
@@ -1532,13 +1546,23 @@
 
   function returnToMenu() {
     state.running = false;
+    state.hitStop = 0;
+    state.shake = 0;
+    state.combo = 0;
     clearEntities();
+    if (!scene.children.includes(worldGroup)) scene.add(worldGroup);
+    buildArena();
     els.hud.classList.add('hidden');
     els.upgrade.classList.add('hidden');
+    els.upgrade.style.display = 'none';
     els.tourney.classList.add('hidden');
+    els.tourney.style.display = 'none';
     els.end.classList.add('hidden');
+    els.end.style.display = 'none';
     els.menuReturnBtn.classList.add('hidden');
     els.intro.classList.remove('hidden');
+    els.intro.style.display = 'flex';
+    renderRoster();
   }
   els.menuReturnBtn.onclick = returnToMenu;
   document.getElementById('endMenuBtn').onclick = returnToMenu;
