@@ -321,21 +321,24 @@
       })
     ]);
   }
-  function createRealHumanRig(charData, scale = 1.65) {
+    function createRealHumanRig(charData, scale = 1.65) {
     const root = new THREE.Group();
     const tpl = humanTemplates.soldier || humanTemplates.xbot;
     let mixer = null;
     const actions = {};
     let visualBody = null;
     let rightHandBone = null;
+    let leftHandBone = null;
     let headBone = null;
+    let spineBone = null;
 
     const isFemale = charData.gender === 'Female';
-    const finalScale = isFemale ? scale * 0.94 : scale;
+    const baseH = isFemale ? scale * 0.94 : scale;
+    const widthMult = charData.id === 'darius' ? 1.16 : isFemale ? 0.88 : 1.0;
 
     if (tpl) {
       visualBody = THREE.SkeletonUtils.clone(tpl.scene);
-      visualBody.scale.set(isFemale ? finalScale * 0.92 : finalScale, finalScale, isFemale ? finalScale * 0.92 : finalScale);
+      visualBody.scale.set(baseH * widthMult, baseH, baseH * widthMult);
       visualBody.rotation.y = Math.PI;
       visualBody.traverse((node) => {
         if (node.isMesh) {
@@ -344,14 +347,16 @@
           if (node.material) {
             node.material = node.material.clone();
             if (node.material.color) {
-              node.material.color.lerp(new THREE.Color(charData.tint), 0.25);
+              node.material.color.lerp(new THREE.Color(charData.color), 0.38);
             }
           }
         }
         if (node.isBone) {
           const bName = node.name.toLowerCase();
-          if (bName.includes('righthand')) rightHandBone = node;
+          if (bName.includes('righthand') && !rightHandBone) rightHandBone = node;
+          if (bName.includes('lefthand') && !leftHandBone) leftHandBone = node;
           if (bName.includes('head') && !headBone) headBone = node;
+          if (bName.includes('spine2') && !spineBone) spineBone = node;
         }
       });
       root.add(visualBody);
@@ -367,22 +372,85 @@
     }
 
     const accentMat = new THREE.MeshStandardMaterial({
-      color: charData.color, emissive: charData.color, emissiveIntensity: 0.95, roughness: 0.2
+      color: charData.color, emissive: charData.color, emissiveIntensity: 1.1, roughness: 0.2
     });
-    const trimMat = new THREE.MeshStandardMaterial({ color: 0x161d29, roughness: 0.35, metalness: 0.85 });
+    const darkArmorMat = new THREE.MeshStandardMaterial({ color: 0x121722, roughness: 0.35, metalness: 0.85 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: charData.hairColor || 0x15151c, roughness: 0.45 });
+
+    // Mixamo skeleton bones are scaled by 0.01 internally, so attachments on bones use 100x scale
+    const boneUnit = 100;
 
     if (headBone) {
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.14), accentMat);
-      visor.position.set(0, 0.09, 0.09);
+      // Glowing Cyber Visor
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.18 * boneUnit, 0.045 * boneUnit, 0.14 * boneUnit), accentMat);
+      visor.position.set(0, 0.09 * boneUnit, 0.09 * boneUnit);
       headBone.add(visor);
 
-      if (isFemale) {
-        const hairMat = new THREE.MeshStandardMaterial({ color: charData.hairColor || 0x181820, roughness: 0.5 });
-        const ponytail = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.34, 10), hairMat);
-        ponytail.position.set(0, 0.02, -0.14);
-        ponytail.rotation.x = -0.55;
-        headBone.add(ponytail);
+      if (charData.id === 'kael') {
+        // Kael: Tactical Shadow Hood
+        const hood = new THREE.Mesh(new THREE.SphereGeometry(0.135 * boneUnit, 14, 14), darkArmorMat);
+        hood.position.set(0, 0.08 * boneUnit, -0.02 * boneUnit);
+        headBone.add(hood);
+      } else if (charData.id === 'sora') {
+        // Sora: Long Ponytail + Crimson Crest
+        const pony = new THREE.Mesh(new THREE.ConeGeometry(0.065 * boneUnit, 0.42 * boneUnit, 10), hairMat);
+        pony.position.set(0, 0.01 * boneUnit, -0.15 * boneUnit);
+        pony.rotation.x = -0.55;
+        const crest = new THREE.Mesh(new THREE.BoxGeometry(0.03 * boneUnit, 0.14 * boneUnit, 0.06 * boneUnit), accentMat);
+        crest.position.set(0, 0.19 * boneUnit, 0.08 * boneUnit);
+        headBone.add(pony, crest);
+      } else if (charData.id === 'valeria') {
+        // Valeria: Twin Braids + Tactical Comms Headset
+        const braidL = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * boneUnit, 0.02 * boneUnit, 0.36 * boneUnit, 8), hairMat);
+        braidL.position.set(-0.11 * boneUnit, -0.04 * boneUnit, -0.06 * boneUnit);
+        const braidR = braidL.clone();
+        braidR.position.x = 0.11 * boneUnit;
+        const earPod = new THREE.Mesh(new THREE.BoxGeometry(0.24 * boneUnit, 0.06 * boneUnit, 0.06 * boneUnit), accentMat);
+        earPod.position.set(0, 0.08 * boneUnit, 0);
+        headBone.add(braidL, braidR, earPod);
+      } else if (charData.id === 'ren') {
+        // Ren: Martial Headband + Floating Emerald Ki Halo
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.125 * boneUnit, 0.125 * boneUnit, 0.04 * boneUnit, 16), accentMat);
+        band.position.set(0, 0.12 * boneUnit, 0);
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(0.18 * boneUnit, 0.015 * boneUnit, 8, 24), accentMat);
+        halo.position.set(0, 0.12 * boneUnit, -0.16 * boneUnit);
+        headBone.add(band, halo);
+      } else if (charData.id === 'nyx') {
+        // Nyx: Silver Hair + Floating Void Crown Shards
+        const hair = new THREE.Mesh(new THREE.ConeGeometry(0.12 * boneUnit, 0.38 * boneUnit, 12), hairMat);
+        hair.position.set(0, 0.02 * boneUnit, -0.12 * boneUnit);
+        hair.rotation.x = -0.35;
+        const shardL = new THREE.Mesh(new THREE.OctahedronGeometry(0.045 * boneUnit, 0), accentMat);
+        shardL.position.set(-0.14 * boneUnit, 0.22 * boneUnit, 0);
+        const shardR = shardL.clone();
+        shardR.position.x = 0.14 * boneUnit;
+        headBone.add(hair, shardL, shardR);
       }
+    }
+
+    if (spineBone) {
+      if (charData.id === 'darius') {
+        // Darius: Heavy Titan Shoulder Pauldrons
+        const pauldronGeo = new THREE.SphereGeometry(0.16 * boneUnit, 12, 12);
+        const pL = new THREE.Mesh(pauldronGeo, darkArmorMat);
+        pL.position.set(-0.24 * boneUnit, 0.14 * boneUnit, 0);
+        const pR = new THREE.Mesh(pauldronGeo, darkArmorMat);
+        pR.position.set(0.24 * boneUnit, 0.14 * boneUnit, 0);
+        const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.07 * boneUnit, 0), accentMat);
+        core.position.set(0, 0.08 * boneUnit, 0.14 * boneUnit);
+        spineBone.add(pL, pR, core);
+      } else if (charData.id === 'nyx' || charData.id === 'kael') {
+        // Cyber Cape / Back Mantle
+        const cape = new THREE.Mesh(new THREE.BoxGeometry(0.34 * boneUnit, 0.65 * boneUnit, 0.03 * boneUnit), darkArmorMat);
+        cape.position.set(0, -0.22 * boneUnit, -0.15 * boneUnit);
+        cape.rotation.x = 0.18;
+        spineBone.add(cape);
+      }
+    }
+
+    if (leftHandBone && charData.id === 'darius') {
+      const gauntlet = new THREE.Mesh(new THREE.BoxGeometry(0.15 * boneUnit, 0.18 * boneUnit, 0.15 * boneUnit), accentMat);
+      leftHandBone.add(gauntlet);
     }
 
     const auraRing = new THREE.Mesh(
@@ -393,9 +461,12 @@
     auraRing.position.y = 0.04;
     root.add(auraRing);
 
+    // Full-scale Weapon Mount attached to Right Hand Bone
     const weaponMount = new THREE.Group();
+    const wScale = rightHandBone ? boneUnit * 0.95 : 1.0;
+
     if (rightHandBone) {
-      weaponMount.position.set(0.02, 0.08, 0.03);
+      weaponMount.position.set(0, 0.08 * boneUnit, 0.04 * boneUnit);
       weaponMount.rotation.set(Math.PI / 2, 0, 0);
       rightHandBone.add(weaponMount);
     } else {
@@ -403,28 +474,31 @@
       root.add(weaponMount);
     }
 
-    const wScale = rightHandBone ? 0.62 : 1.0;
-
+    // Detailed Cyber Assault Rifle
     const rifle = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.08 * wScale, 0.14 * wScale, 0.88 * wScale), trimMat);
-    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.07 * wScale, 0.16 * wScale, 0.26 * wScale), trimMat);
-    stock.position.set(0, -0.02 * wScale, -0.45 * wScale);
-    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.06 * wScale, 0.22 * wScale, 0.11 * wScale), accentMat);
-    mag.position.set(0, -0.14 * wScale, 0.1 * wScale);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.022 * wScale, 0.022 * wScale, 0.48 * wScale, 10), accentMat);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.09 * wScale, 0.15 * wScale, 0.92 * wScale), darkArmorMat);
+    const stock = new THREE.Mesh(new THREE.BoxGeometry(0.08 * wScale, 0.18 * wScale, 0.28 * wScale), darkArmorMat);
+    stock.position.set(0, -0.02 * wScale, -0.46 * wScale);
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.07 * wScale, 0.24 * wScale, 0.12 * wScale), accentMat);
+    mag.position.set(0, -0.15 * wScale, 0.1 * wScale);
+    const scope = new THREE.Mesh(new THREE.CylinderGeometry(0.03 * wScale, 0.03 * wScale, 0.24 * wScale, 10), accentMat);
+    scope.rotation.x = Math.PI / 2;
+    scope.position.set(0, 0.11 * wScale, 0.05 * wScale);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * wScale, 0.025 * wScale, 0.52 * wScale, 10), accentMat);
     barrel.rotation.x = Math.PI / 2;
-    barrel.position.z = 0.58 * wScale;
-    rifle.add(body, stock, mag, barrel);
+    barrel.position.z = 0.62 * wScale;
+    rifle.add(body, stock, mag, scope, barrel);
     weaponMount.add(rifle);
 
+    // Glowing Cyber Katana
     const katana = new THREE.Group();
-    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * wScale, 0.025 * wScale, 0.30 * wScale, 10), trimMat);
+    const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.028 * wScale, 0.028 * wScale, 0.32 * wScale, 10), darkArmorMat);
     hilt.rotation.x = Math.PI / 2;
-    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.06 * wScale, 0.06 * wScale, 0.02 * wScale, 12), accentMat);
+    const guard = new THREE.Mesh(new THREE.CylinderGeometry(0.07 * wScale, 0.07 * wScale, 0.025 * wScale, 12), accentMat);
     guard.rotation.x = Math.PI / 2;
-    guard.position.z = 0.16 * wScale;
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.018 * wScale, 0.06 * wScale, 1.45 * wScale), accentMat);
-    blade.position.z = 0.88 * wScale;
+    guard.position.z = 0.17 * wScale;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.022 * wScale, 0.065 * wScale, 1.55 * wScale), accentMat);
+    blade.position.z = 0.94 * wScale;
     katana.add(hilt, guard, blade);
     katana.visible = false;
     weaponMount.add(katana);
@@ -504,11 +578,11 @@
       const pCam = new THREE.PerspectiveCamera(36, 250 / 165, 0.1, 30);
       pCam.position.set(0, 1.55, 3.4);
       pCam.lookAt(0, 1.35, 0);
-
       const rig = createRealHumanRig(c, 1.35);
-      rig.rifle.visible = false;
+      const showSword = (c.id === 'sora' || c.id === 'kael');
+      rig.rifle.visible = !showSword;
+      rig.katana.visible = showSword;
       pScene.add(rig.root);
-
       previewScenes.push({ renderer: pRenderer, scene: pScene, camera: pCam, rig, offset: idx * 1.1 });
     });
   }
