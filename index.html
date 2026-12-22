@@ -184,7 +184,7 @@
   <div id="dialogueBox" class="hidden"><div id="dialogueSpeaker">COMMAND</div><div id="dialogueText">Eliminate the alien vanguard ahead.</div></div>
   <div class="hud-bottom">
     <div class="weapon-pill"><strong style="color:var(--cyan);">Style:</strong> <span id="weaponName">Assault Rifle</span> <span id="ammoText" style="margin-left:10px; color:var(--amber);">Ammo: 30/30</span></div>
-    <div class="controls-hint"><strong>P1:</strong> WASD Move • Shift Sprint • C Dash • Space/Click 3-Hit Combo • E Block/Parry • Q Ultimate • 1/2/3 Weapon • R Reload<br><strong>P2:</strong> Arrows Move • Right-Shift Sprint • Enter Attack • / Block • M Ultimate</div>
+    <div class="controls-hint"><strong>P1:</strong> WASD Move • F Jump (Air Kick) • Space/Click Jab→Headbutt→High Kick • G Neck-Grab Slam • E Block/Parry • C Dash • Q Ultimate<br><strong>P2:</strong> Arrows Move • K Jump • Enter Attack • L Neck-Grab • / Block • M Ultimate</div>
   </div>
 </div>
 <script>
@@ -751,7 +751,7 @@
     return { root, leftArm, rightArm, leftLeg, rightLeg, weakSpot };
   }
   let player = null, player2 = null;
-  let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0), let bloodPools = new Array(0);
+  let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0), bloodPools = new Array(0);
   function clearEntities() {
     [player, player2].forEach(p => { if (p && p.rig && p.rig.root) scene.remove(p.rig.root); });
     enemies.forEach(e => { if (e && e.rig && e.rig.root) scene.remove(e.rig.root); });
@@ -814,19 +814,6 @@
     if (bloodPools.length > 45) {
       const old = bloodPools.shift();
       scene.remove(old);
-    }
-  }
-    const geo = new THREE.OctahedronGeometry(0.12, 0);
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat);
-      m.position.copy(pos);
-      scene.add(m);
-      particles.push({
-        mesh: m,
-        vel: new THREE.Vector3((Math.random() - 0.5) * speed, Math.random() * speed * 0.8 + 1.5, (Math.random() - 0.5) * speed),
-        life: 0.45 + Math.random() * 0.25
-      });
     }
   }
 
@@ -1091,7 +1078,7 @@
       }
     });
   }
-  function dealDamageToTarget(attacker, target, dmg, isCrit = false) {
+  function dealDamageToTarget(attacker, target, dmg, isCrit = false, pushDir = null) {
     if (target.dashTimer && target.dashTimer > 0) return;
     if (target.char && target.blocking) {
       if (target.blockTime < 0.32) {
@@ -1194,6 +1181,8 @@
     keys[e.code] = true;
     if (!state.running || !player) return;
     if (e.code === 'Space') performAttack(player);
+    if (e.code === 'KeyF') performJump(player);
+    if (e.code === 'KeyG') performNeckGrab(player);
     if (e.code === 'KeyC') performDash(player);
     if (e.code === 'KeyQ') triggerUltimate(player);
     if (e.code === 'KeyR' && player.weapon === 'rifle' && player.ammo < player.maxAmmo) {
@@ -1205,6 +1194,8 @@
     if (e.code === 'Digit3') setFighterWeapon(player, 'martial');
     if (player2 && state.mode === 'pvp_local') {
       if (e.code === 'Enter' || e.code === 'Numpad0') performAttack(player2);
+      if (e.code === 'KeyK') performJump(player2);
+      if (e.code === 'KeyL') performNeckGrab(player2);
       if (e.code === 'KeyM') triggerUltimate(player2);
     }
   });
@@ -1935,7 +1926,7 @@
     e.target.textContent = AudioEngine.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
   };
   }
-});
+})();
 </script>
 </body>
 </html>
