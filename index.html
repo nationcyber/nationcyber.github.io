@@ -331,7 +331,10 @@
     let leftHandBone = null;
     let headBone = null;
     let spineBone = null;
-
+    let rightArmBone = null;
+    let leftArmBone = null;
+    let rightLegBone = null;
+    let leftLegBone = null;
     const isFemale = charData.gender === 'Female';
     const baseH = isFemale ? scale * 0.94 : scale;
     const widthMult = charData.id === 'darius' ? 1.16 : isFemale ? 0.88 : 1.0;
@@ -357,6 +360,10 @@
           if (bName.includes('lefthand') && !leftHandBone) leftHandBone = node;
           if (bName.includes('head') && !headBone) headBone = node;
           if (bName.includes('spine2') && !spineBone) spineBone = node;
+          if (bName.includes('rightarm') && !bName.includes('fore') && !rightArmBone) rightArmBone = node;
+          if (bName.includes('leftarm') && !bName.includes('fore') && !leftArmBone) leftArmBone = node;
+          if (bName.includes('rightupleg') && !rightLegBone) rightLegBone = node;
+          if (bName.includes('leftupleg') && !leftLegBone) leftLegBone = node;
         }
       });
       root.add(visualBody);
@@ -503,6 +510,7 @@
     return {
       root, visualBody, mixer, actions, activeAction: 'idle',
       auraRing, weaponMount, rifle, katana, rightHandBone,
+      bones: { headBone, spineBone, rightArmBone, leftArmBone, rightLegBone, leftLegBone },
       syncWeaponToHand() {
         if (!rightHandBone) return;
         rightHandBone.getWorldPosition(_handWorld);
@@ -744,7 +752,6 @@
   }
   let player = null, player2 = null;
   let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0);
-
   function clearEntities() {
     [player, player2].forEach(p => { if (p && p.rig) scene.remove(p.rig.root); });
     enemies.forEach(e => scene.remove(e.rig.root));
@@ -752,11 +759,42 @@
     shockwaves.forEach(s => scene.remove(s.mesh));
     pickups.forEach(pk => scene.remove(pk.mesh));
     particles.forEach(pt => scene.remove(pt.mesh));
+    bloodPools.forEach(bp => scene.remove(bp));
     player = null; player2 = null;
-    enemies.length = 0; projectiles.length = 0; shockwaves.length = 0; pickups.length = 0; particles.length = 0;
+    enemies.length = 0; projectiles.length = 0; shockwaves.length = 0; pickups.length = 0; particles.length = 0; bloodPools.length = 0;
   }
 
   function spawnParticles(pos, colorHex, count = 14, speed = 7) {
+      let bloodPools = new Array(0);
+
+  function spawnBlood(pos, count = 18, scalePool = 1.0) {
+    // Flying crimson blood droplets
+    const dropGeo = new THREE.SphereGeometry(0.11, 6, 6);
+    const dropMat = new THREE.MeshBasicMaterial({ color: 0x9e0818 });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(dropGeo, dropMat);
+      m.position.copy(pos);
+      scene.add(m);
+      particles.push({
+        mesh: m,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 9, Math.random() * 6 + 2, (Math.random() - 0.5) * 9),
+        life: 0.55 + Math.random() * 0.25
+      });
+    }
+    // Persistent crimson blood splatter on the stone arena floor
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry((0.45 + Math.random() * 0.55) * scalePool, 14),
+      new THREE.MeshBasicMaterial({ color: 0x7a0410, transparent: true, opacity: 0.88 })
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.set(pos.x + (Math.random() - 0.5) * 0.8, 0.03, pos.z + (Math.random() - 0.5) * 0.8);
+    scene.add(pool);
+    bloodPools.push(pool);
+    if (bloodPools.length > 45) {
+      const old = bloodPools.shift();
+      scene.remove(old);
+    }
+  }
     const geo = new THREE.OctahedronGeometry(0.12, 0);
     const mat = new THREE.MeshBasicMaterial({ color: colorHex });
     for (let i = 0; i < count; i++) {
@@ -780,7 +818,6 @@
     scene.add(mesh);
     pickups.push({ mesh, bob: Math.random() * 6 });
   }
-
   function createFighter(charData, isP2 = false) {
     const rig = createRealHumanRig(charData, 1.65);
     rig.root.position.set(isP2 ? 4 : -4, 0, isP2 ? -10 : 16);
@@ -791,12 +828,46 @@
     rig.katana.visible = (startWeapon === 'sword');
     return {
       isP2, char: charData, rig, pos: rig.root.position, yaw: isP2 ? 0 : Math.PI,
+      velY: 0, grounded: true,
       hp: maxHp, maxHp, stamina: 100, ult: 0, weapon: startWeapon,
       ammo: 30, maxAmmo: 30, reloading: 0, attackCd: 0,
       blocking: false, blockTime: 0, stunTimer: 0, hurtTimer: 0,
       dashTimer: 0, dashCd: 0, dashDir: new THREE.Vector3(),
-      animTime: 0, comboStep: 0, comboResetTimer: 0
+      animTime: 0, comboStep: 0, comboResetTimer: 0,
+      strikePose: 'none', poseTimer: 0,
+      grabbingTarget: null, grabbedBy: null, grabTimer: 0
     };
+  }
+
+  function performJump(f) {
+    if (!f || !f.grounded || f.stunTimer > 0 || f.grabbedBy || f.grabbingTarget) return;
+    f.velY = 12.8;
+    f.grounded = false;
+    f.strikePose = 'jump';
+    f.poseTimer = 0.45;
+    AudioEngine.dash();
+  }
+
+  function performNeckGrab(f) {
+    if (!f || f.attackCd > 0 || f.stunTimer > 0 || f.grabbingTarget || f.grabbedBy) return;
+    aimFighterAtNearestTarget(f, 4.5);
+    const targets = state.mode === 'story' ? enemies : [f.isP2 ? player : player2];
+    const target = targets.find(t => t && t.hp > 0 && f.pos.distanceTo(t.pos) <= 3.6);
+    if (!target) {
+      f.attackCd = 0.25;
+      f.strikePose = 'grab_reach';
+      f.poseTimer = 0.25;
+      return;
+    }
+    f.attackCd = 0.95;
+    f.grabbingTarget = target;
+    f.grabTimer = 0.72;
+    f.strikePose = 'neck_grab';
+    f.poseTimer = 0.75;
+    target.grabbedBy = f;
+    target.stunTimer = 0.95;
+    AudioEngine.punch();
+    showCallout('NECK GRAB!');
   }
 
   function setFighterWeapon(f, mode) {
@@ -905,11 +976,10 @@
     }
   }
 
-  function performAttack(f) {
-    if (!f || f.attackCd > 0 || f.stunTimer > 0 || f.blocking) return;
+   function performAttack(f) {
+    if (!f || f.attackCd > 0 || f.stunTimer > 0 || f.blocking || f.grabbingTarget || f.grabbedBy) return;
     const powerMult = f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult) * (1 + Math.min(0.6, state.combo * 0.02));
 
-    // Auto-direct fighter toward nearest enemy before shooting or swinging
     aimFighterAtNearestTarget(f, f.weapon === 'rifle' ? 42 : 7.5);
     const forward = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
 
@@ -927,11 +997,11 @@
     } else if (f.weapon === 'sword' && !state.martialOnly) {
       f.attackCd = 0.28;
       f.pos.addScaledVector(forward, 0.45);
+      f.strikePose = 'sword_slash';
+      f.poseTimer = 0.26;
       f.rig.weaponMount.rotation.set(0.35, 1.35, -0.4);
-      if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.55;
       AudioEngine.slash();
 
-      // Visible glowing katana slash arc in front of fighter
       const slashArc = new THREE.Mesh(
         new THREE.RingGeometry(1.1, 2.8, 24, 1, -Math.PI * 0.4, Math.PI * 0.8),
         new THREE.MeshBasicMaterial({ color: f.char.color, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
@@ -943,34 +1013,47 @@
       shockwaves.push({ mesh: slashArc, radius: 1.15, life: 0.22 });
 
       spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)).addScaledVector(forward, 1.8), f.char.color, 14, 8);
-      applyMeleeHit(f, 5.2, Math.round(40 * powerMult), true);
+      applyMeleeHit(f, 5.2, Math.round(40 * powerMult), true, 'sword');
+    } else if (!f.grounded) {
+      // Mid-air Flying Jump Kick!
+      f.attackCd = 0.34;
+      f.strikePose = 'jump_kick';
+      f.poseTimer = 0.34;
+      f.pos.addScaledVector(forward, 0.95);
+      AudioEngine.crit();
+      applyMeleeHit(f, 4.8, Math.round(42 * powerMult), true, 'FLYING KICK!');
     } else {
       f.comboStep = (f.comboStep % 3) + 1;
-      f.comboResetTimer = 0.95;
-      f.pos.addScaledVector(forward, 0.4);
+      f.comboResetTimer = 1.05;
+      f.pos.addScaledVector(forward, 0.48);
+
       if (f.comboStep === 1) {
-        f.attackCd = 0.22;
-        if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI + 0.35;
-        AudioEngine.punch();
-        spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 1.2), f.char.color, 6, 4);
-        applyMeleeHit(f, 4.0, Math.round(26 * powerMult), false);
-      } else if (f.comboStep === 2) {
+        // Hit 1: Heavy Cyber Jab-Cross
         f.attackCd = 0.24;
-        if (f.rig.visualBody) f.rig.visualBody.rotation.y = Math.PI - 0.35;
+        f.strikePose = 'punch';
+        f.poseTimer = 0.24;
         AudioEngine.punch();
-        spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 1.3), f.char.color, 8, 5);
-        applyMeleeHit(f, 4.2, Math.round(32 * powerMult), false);
-      } else {
-        f.attackCd = 0.36;
-        if (f.rig.visualBody) f.rig.visualBody.rotation.x = -0.22;
+        applyMeleeHit(f, 3.8, Math.round(26 * powerMult), false, 'punch');
+      } else if (f.comboStep === 2) {
+        // Hit 2: Brutal Lunging Headbutt!
+        f.attackCd = 0.30;
+        f.strikePose = 'headbutt';
+        f.poseTimer = 0.28;
+        f.pos.addScaledVector(forward, 0.35);
         AudioEngine.crit();
-        spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)).addScaledVector(forward, 1.5), f.char.color, 16, 8);
-        applyMeleeHit(f, 4.8, Math.round(46 * powerMult), true);
+        applyMeleeHit(f, 4.1, Math.round(35 * powerMult), true, 'HEADBUTT!');
+      } else {
+        // Hit 3: Spinning High Roundhouse Kick!
+        f.attackCd = 0.38;
+        f.strikePose = 'high_kick';
+        f.poseTimer = 0.36;
+        AudioEngine.crit();
+        applyMeleeHit(f, 4.7, Math.round(48 * powerMult), true, 'ROUNDHOUSE KICK!');
       }
     }
   }
 
-  function applyMeleeHit(attacker, range, dmg, isFinisher) {
+  function applyMeleeHit(attacker, range, dmg, isFinisher, moveCallout = '') {
     const forward = new THREE.Vector3(Math.sin(attacker.yaw), 0, Math.cos(attacker.yaw));
     const targets = state.mode === 'story' ? enemies : [attacker.isP2 ? player : player2];
     targets.forEach(t => {
@@ -978,7 +1061,12 @@
       const toTarget = new THREE.Vector3().subVectors(t.pos, attacker.pos);
       if (toTarget.length() <= range + (t.isBoss ? 1.8 : 0.6)) {
         toTarget.normalize();
-        if (forward.dot(toTarget) > -0.1) dealDamageToTarget(attacker, t, dmg, isFinisher);
+        if (forward.dot(toTarget) > -0.1) {
+          if (moveCallout && moveCallout !== 'punch' && moveCallout !== 'sword' && !t.blocking) {
+            showCallout(moveCallout);
+          }
+          dealDamageToTarget(attacker, t, dmg, isFinisher, forward);
+        }
       }
     });
   }
@@ -1031,6 +1119,13 @@
 
     target.hp = Math.max(0, target.hp - finalDmg);
     target.hurtTimer = 0.18;
+    // Visible crimson blood droplets + floor splatter & physical knockback
+    spawnBlood(target.pos.clone().add(new THREE.Vector3(0, 1.75, 0)), isCrit ? 22 : 12, isCrit ? 1.3 : 0.9);
+    if (pushDir && !target.isBoss) {
+      const knock = isCrit ? 1.45 : 0.65;
+      target.pos.x = THREE.MathUtils.clamp(target.pos.x + pushDir.x * knock, -19.5, 19.5);
+      target.pos.z = THREE.MathUtils.clamp(target.pos.z + pushDir.z * knock, -116, 26);
+    }
     registerComboHit(attacker, isCrit);
     spawnParticles(target.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), isCrit ? 0xff9d2e : attacker.char.color, isCrit ? 18 : 10, 7);
 
@@ -1294,18 +1389,81 @@
 
   let lastTime = performance.now();
 
-  function updateFighter(f, dt, moveX, moveZ, sprint, block) {
+    function updateFighter(f, dt, moveX, moveZ, sprint, block) {
     if (!f || f.hp <= 0) return;
     if (f.rig.mixer) f.rig.mixer.update(dt);
     if (f.rig.syncWeaponToHand) f.rig.syncWeaponToHand();
     if (f.attackCd > 0) f.attackCd -= dt;
     if (f.dashCd > 0) f.dashCd -= dt;
     if (f.hurtTimer > 0) f.hurtTimer -= dt;
+    if (f.poseTimer > 0) {
+      f.poseTimer -= dt;
+      if (f.poseTimer <= 0) f.strikePose = 'none';
+    }
     if (f.comboResetTimer > 0) {
       f.comboResetTimer -= dt;
       if (f.comboResetTimer <= 0) f.comboStep = 0;
     }
-    if (f.stunTimer > 0) { f.stunTimer -= dt; return; }
+
+    // Handle active Neck-Grab Chokeslam sequence
+    if (f.grabbingTarget) {
+      const t = f.grabbingTarget;
+      f.grabTimer -= dt;
+      const fwd = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
+      if (t && t.hp > 0) {
+        t.pos.x = f.pos.x + fwd.x * 1.45;
+        t.pos.z = f.pos.z + fwd.z * 1.45;
+        t.pos.y = f.grabTimer > 0.25 ? 1.15 : 0.05;
+        t.yaw = f.yaw + Math.PI;
+        t.rig.root.rotation.y = t.yaw;
+      }
+      if (f.grabTimer <= 0) {
+        if (t && t.hp > 0) {
+          t.pos.y = 0;
+          t.grabbedBy = null;
+          AudioEngine.crit();
+          state.shake = 0.55;
+          showCallout('NECK SLAM!');
+          spawnBlood(t.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 28, 1.5);
+          const slamRing = new THREE.Mesh(
+            new THREE.RingGeometry(0.5, 1.6, 24),
+            new THREE.MeshBasicMaterial({ color: 0xff2a55, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+          );
+          slamRing.rotation.x = -Math.PI / 2;
+          slamRing.position.set(t.pos.x, 0.15, t.pos.z);
+          scene.add(slamRing);
+          shockwaves.push({ mesh: slamRing, radius: 1, life: 0.45 });
+          dealDamageToTarget(f, t, Math.round(54 * f.char.stats.power), true, fwd);
+        }
+        f.grabbingTarget = null;
+        f.strikePose = 'none';
+      }
+      applyBoneStrikePose(f);
+      return;
+    }
+
+    if (f.grabbedBy) {
+      applyBoneStrikePose(f);
+      return;
+    }
+
+    // Jump & Gravity physics
+    if (!f.grounded || f.velY !== 0) {
+      f.pos.y += f.velY * dt;
+      f.velY -= 32 * dt;
+      if (f.pos.y <= 0) {
+        f.pos.y = 0;
+        f.velY = 0;
+        f.grounded = true;
+        if (f.strikePose === 'jump' || f.strikePose === 'jump_kick') f.strikePose = 'none';
+      }
+    }
+
+    if (f.stunTimer > 0) {
+      f.stunTimer -= dt;
+      applyBoneStrikePose(f);
+      return;
+    }
     if (f.reloading > 0) {
       f.reloading -= dt;
       if (f.reloading <= 0) f.ammo = f.maxAmmo;
@@ -1319,7 +1477,7 @@
       return;
     }
 
-    if (block) {
+    if (block && f.grounded) {
       if (!f.blocking) f.blockTime = 0;
       f.blocking = true;
       f.blockTime += dt;
@@ -1327,10 +1485,12 @@
       f.blocking = false;
       f.blockTime = 0;
     }
-      if (f.rig.auraRing) {
+
+    if (f.rig.auraRing) {
       f.rig.auraRing.material.color.setHex(f.blocking ? 0x38b6ff : f.char.color);
       f.rig.auraRing.material.opacity = f.blocking ? 0.92 : 0.55;
       f.rig.auraRing.scale.setScalar(f.blocking ? 1.25 : 1.0);
+      f.rig.auraRing.position.y = 0.04 - f.pos.y;
     }
 
     const moving = (moveX !== 0 || moveZ !== 0);
@@ -1355,17 +1515,51 @@
     } else {
       f.rig.setAnim('idle');
     }
+
+    applyBoneStrikePose(f);
+  }
+
+  function applyBoneStrikePose(f) {
+    const b = f.rig.bones || {};
+    if (b.rightArmBone) b.rightArmBone.rotation.set(0, 0, 0);
+    if (b.leftArmBone) b.leftArmBone.rotation.set(0, 0, 0);
+    if (b.rightLegBone) b.rightLegBone.rotation.set(0, 0, 0);
+    if (b.spineBone) b.spineBone.rotation.set(0, 0, 0);
+    if (b.headBone) b.headBone.rotation.set(0, 0, 0);
+
+    if (f.blocking) {
+      if (b.rightArmBone) b.rightArmBone.rotation.set(-1.3, 0.5, -0.4);
+      if (b.leftArmBone) b.leftArmBone.rotation.set(-1.3, -0.5, 0.4);
+    } else if (f.strikePose === 'punch') {
+      if (b.rightArmBone) b.rightArmBone.rotation.set(-1.55, 0, 0);
+      if (b.spineBone) b.spineBone.rotation.y = -0.35;
+    } else if (f.strikePose === 'headbutt') {
+      if (b.spineBone) b.spineBone.rotation.x = 0.65;
+      if (b.headBone) b.headBone.rotation.x = 0.55;
+      if (b.rightArmBone) b.rightArmBone.rotation.x = 0.5;
+      if (b.leftArmBone) b.leftArmBone.rotation.x = 0.5;
+    } else if (f.strikePose === 'high_kick' || f.strikePose === 'jump_kick') {
+      if (b.rightLegBone) b.rightLegBone.rotation.set(-1.75, 0, -0.25);
+      if (b.spineBone) b.spineBone.rotation.set(-0.35, -0.45, 0);
+    } else if (f.strikePose === 'neck_grab' || f.strikePose === 'grab_reach') {
+      if (b.rightArmBone) b.rightArmBone.rotation.set(-1.6, 0.25, 0);
+      if (b.leftArmBone) b.leftArmBone.rotation.set(-1.6, -0.25, 0);
+      if (b.spineBone) b.spineBone.rotation.x = 0.2;
+    } else if (f.grabbedBy) {
+      if (b.spineBone) b.spineBone.rotation.x = -0.35;
+      if (b.rightLegBone) b.rightLegBone.rotation.x = 0.4;
+    }
+
     if (f.attackCd <= 0) {
       f.rig.weaponMount.rotation.x *= 0.78;
       f.rig.weaponMount.rotation.y *= 0.78;
       f.rig.weaponMount.rotation.z *= 0.78;
       if (f.rig.visualBody) {
         f.rig.visualBody.rotation.y = THREE.MathUtils.lerp(f.rig.visualBody.rotation.y, Math.PI, 0.25);
-        f.rig.visualBody.rotation.x = f.hurtTimer > 0 ? -0.25 : THREE.MathUtils.lerp(f.rig.visualBody.rotation.x, 0, 0.25);
+        f.rig.visualBody.rotation.x = f.hurtTimer > 0 ? -0.32 : THREE.MathUtils.lerp(f.rig.visualBody.rotation.x, 0, 0.25);
       }
     }
   }
-
   function updateEnemies(dt) {
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
