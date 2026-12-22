@@ -751,24 +751,46 @@
     return { root, leftArm, rightArm, leftLeg, rightLeg, weakSpot };
   }
   let player = null, player2 = null;
-  let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0);
+  let enemies = new Array(0), projectiles = new Array(0), shockwaves = new Array(0), pickups = new Array(0), particles = new Array(0), let bloodPools = new Array(0);
   function clearEntities() {
-    [player, player2].forEach(p => { if (p && p.rig) scene.remove(p.rig.root); });
-    enemies.forEach(e => scene.remove(e.rig.root));
-    projectiles.forEach(b => scene.remove(b.mesh));
-    shockwaves.forEach(s => scene.remove(s.mesh));
-    pickups.forEach(pk => scene.remove(pk.mesh));
-    particles.forEach(pt => scene.remove(pt.mesh));
-    bloodPools.forEach(bp => scene.remove(bp));
-    player = null; player2 = null;
-    enemies.length = 0; projectiles.length = 0; shockwaves.length = 0; pickups.length = 0; particles.length = 0; bloodPools.length = 0;
+    [player, player2].forEach(p => { if (p && p.rig && p.rig.root) scene.remove(p.rig.root); });
+    enemies.forEach(e => { if (e && e.rig && e.rig.root) scene.remove(e.rig.root); });
+    projectiles.forEach(b => { if (b && b.mesh) scene.remove(b.mesh); });
+    shockwaves.forEach(s => { if (s && s.mesh) scene.remove(s.mesh); });
+    pickups.forEach(pk => { if (pk && pk.mesh) scene.remove(pk.mesh); });
+    particles.forEach(pt => { if (pt && pt.mesh) scene.remove(pt.mesh); });
+    if (Array.isArray(bloodPools)) {
+      bloodPools.forEach(bp => { if (bp) scene.remove(bp); });
+      bloodPools.length = 0;
+    }
+    player = null;
+    player2 = null;
+    enemies.length = 0;
+    projectiles.length = 0;
+    shockwaves.length = 0;
+    pickups.length = 0;
+    particles.length = 0;
+  }
+  function spawnParticles(pos, colorHex, count = 14, speed = 7) {
+    const geo = new THREE.SphereGeometry(0.11, 6, 6);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.copy(pos);
+      scene.add(m);
+      particles.push({
+        mesh: m,
+        vel: new THREE.Vector3(
+          (Math.random() - 0.5) * speed * 2,
+          Math.random() * speed + 2,
+          (Math.random() - 0.5) * speed * 2
+        ),
+        life: 0.45 + Math.random() * 0.25
+      });
+    }
   }
 
-  function spawnParticles(pos, colorHex, count = 14, speed = 7) {
-      let bloodPools = new Array(0);
-
   function spawnBlood(pos, count = 18, scalePool = 1.0) {
-    // Flying crimson blood droplets
     const dropGeo = new THREE.SphereGeometry(0.11, 6, 6);
     const dropMat = new THREE.MeshBasicMaterial({ color: 0x9e0818 });
     for (let i = 0; i < count; i++) {
@@ -781,7 +803,6 @@
         life: 0.55 + Math.random() * 0.25
       });
     }
-    // Persistent crimson blood splatter on the stone arena floor
     const pool = new THREE.Mesh(
       new THREE.CircleGeometry((0.45 + Math.random() * 0.55) * scalePool, 14),
       new THREE.MeshBasicMaterial({ color: 0x7a0410, transparent: true, opacity: 0.88 })
