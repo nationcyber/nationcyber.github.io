@@ -1530,36 +1530,29 @@
 
     applyBoneStrikePose(f);
   }
-
   function applyBoneStrikePose(f) {
     const b = f.rig.bones || {};
-    if (b.rightArmBone) b.rightArmBone.rotation.set(0, 0, 0);
-    if (b.leftArmBone) b.leftArmBone.rotation.set(0, 0, 0);
-    if (b.rightLegBone) b.rightLegBone.rotation.set(0, 0, 0);
-    if (b.spineBone) b.spineBone.rotation.set(0, 0, 0);
-    if (b.headBone) b.headBone.rotation.set(0, 0, 0);
 
     if (f.blocking) {
-      if (b.rightArmBone) b.rightArmBone.rotation.set(-1.3, 0.5, -0.4);
-      if (b.leftArmBone) b.leftArmBone.rotation.set(-1.3, -0.5, 0.4);
+      if (b.rightArmBone) b.rightArmBone.rotation.x += -0.9;
+      if (b.leftArmBone) b.leftArmBone.rotation.x += -0.9;
     } else if (f.strikePose === 'punch') {
-      if (b.rightArmBone) b.rightArmBone.rotation.set(-1.55, 0, 0);
-      if (b.spineBone) b.spineBone.rotation.y = -0.35;
+      if (b.rightArmBone) b.rightArmBone.rotation.x += -1.25;
+      if (b.spineBone) b.spineBone.rotation.y += -0.35;
     } else if (f.strikePose === 'headbutt') {
-      if (b.spineBone) b.spineBone.rotation.x = 0.65;
-      if (b.headBone) b.headBone.rotation.x = 0.55;
-      if (b.rightArmBone) b.rightArmBone.rotation.x = 0.5;
-      if (b.leftArmBone) b.leftArmBone.rotation.x = 0.5;
+      if (b.spineBone) b.spineBone.rotation.x += 0.65;
+      if (b.headBone) b.headBone.rotation.x += 0.55;
+      if (b.rightArmBone) b.rightArmBone.rotation.x += 0.5;
+      if (b.leftArmBone) b.leftArmBone.rotation.x += 0.5;
     } else if (f.strikePose === 'high_kick' || f.strikePose === 'jump_kick') {
-      if (b.rightLegBone) b.rightLegBone.rotation.set(-1.75, 0, -0.25);
-      if (b.spineBone) b.spineBone.rotation.set(-0.35, -0.45, 0);
+      if (b.rightLegBone) b.rightLegBone.rotation.x += -1.45;
+      if (b.spineBone) b.spineBone.rotation.x += -0.35;
     } else if (f.strikePose === 'neck_grab' || f.strikePose === 'grab_reach') {
-      if (b.rightArmBone) b.rightArmBone.rotation.set(-1.6, 0.25, 0);
-      if (b.leftArmBone) b.leftArmBone.rotation.set(-1.6, -0.25, 0);
-      if (b.spineBone) b.spineBone.rotation.x = 0.2;
+      if (b.rightArmBone) b.rightArmBone.rotation.x += -1.25;
+      if (b.leftArmBone) b.leftArmBone.rotation.x += -1.25;
+      if (b.spineBone) b.spineBone.rotation.x += 0.2;
     } else if (f.grabbedBy) {
-      if (b.spineBone) b.spineBone.rotation.x = -0.35;
-      if (b.rightLegBone) b.rightLegBone.rotation.x = 0.4;
+      if (b.spineBone) b.spineBone.rotation.x += -0.35;
     }
 
     if (f.attackCd <= 0) {
