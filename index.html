@@ -1496,6 +1496,56 @@
     const next = order[(order.indexOf(player.weapon) + 1) % order.length];
     setFighterWeapon(player, next);
   });
+
+  const prevPadButtons = [{}, {}];
+
+  function getGamepadInput(padIndex, fighter) {
+    const empty = { moveX: 0, moveZ: 0, sprint: false, block: false };
+    if (!navigator.getGamepads || !fighter) return empty;
+    const pads = navigator.getGamepads();
+    const gp = pads ? pads[padIndex] : null;
+    if (!gp || !gp.connected) return empty;
+
+    const deadzone = 0.22;
+    let mx = Math.abs(gp.axes[0] || 0) > deadzone ? gp.axes[0] : 0;
+    let mz = Math.abs(gp.axes[1] || 0) > deadzone ? gp.axes[1] : 0;
+
+    // Support D-Pad buttons (12=Up, 13=Down, 14=Left, 15=Right)
+    if (gp.buttons[14]?.pressed) mx = -1;
+    if (gp.buttons[15]?.pressed) mx = 1;
+    if (gp.buttons[12]?.pressed) mz = -1;
+    if (gp.buttons[13]?.pressed) mz = 1;
+
+    const pressed = (idx) => Boolean(gp.buttons[idx]?.pressed);
+    const justPressed = (idx) => {
+      const curr = pressed(idx);
+      const prev = Boolean(prevPadButtons[padIndex][idx]);
+      prevPadButtons[padIndex][idx] = curr;
+      return curr && !prev;
+    };
+
+    if (justPressed(2) || justPressed(5)) performAttack(fighter);     // X / Square or RB / R1
+    if (justPressed(0)) performJump(fighter);                         // A / Cross
+    if (justPressed(3)) performNeckGrab(fighter);                     // Y / Triangle
+    if (justPressed(1)) performDash(fighter);                         // B / Circle
+    if (justPressed(7)) triggerUltimate(fighter);                     // RT / R2
+    if (justPressed(8)) {                                             // Select / Share -> Cycle Weapon
+      const order = ['rifle', 'sword', 'martial'];
+      const next = order[(order.indexOf(fighter.weapon) + 1) % order.length];
+      setFighterWeapon(fighter, next);
+    }
+
+    return {
+      moveX: mx,
+      moveZ: mz,
+      sprint: pressed(10) || Math.hypot(mx, mz) > 0.92,
+      block: pressed(4) || pressed(6)                                 // LB / L1 or LT / L2
+    };
+  }
+
+  window.addEventListener('gamepadconnected', (e) => {
+    showCallout(`CONTROLLER ${e.gamepad.index + 1} CONNECTED!`);
+  });
   function hideAllScreens() {
     [els.intro, els.upgrade, els.tourney, els.end].forEach(el => {
       if (el) {
@@ -2048,12 +2098,13 @@
       state.comboTimer -= dt;
       if (state.comboTimer <= 0) state.combo = 0;
     }
-    let m1X = touchState.moveX, m1Z = touchState.moveZ;
+    const pad1 = getGamepadInput(0, player);
+    let m1X = touchState.moveX + pad1.moveX, m1Z = touchState.moveZ + pad1.moveZ;
     if (keys['KeyA'] || (state.mode === 'story' && keys['ArrowLeft'])) m1X -= 1;
     if (keys['KeyD'] || (state.mode === 'story' && keys['ArrowRight'])) m1X += 1;
     if (keys['KeyW'] || (state.mode === 'story' && keys['ArrowUp'])) m1Z -= 1;
     if (keys['KeyS'] || (state.mode === 'story' && keys['ArrowDown'])) m1Z += 1;
-    updateFighter(player, dt, m1X, m1Z, keys['ShiftLeft'] || touchState.sprint, keys['KeyE'] || touchState.block);
+    updateFighter(player, dt, m1X, m1Z, keys['ShiftLeft'] || touchState.sprint || pad1.sprint, keys['KeyE'] || touchState.block || pad1.block);
 
     if (player2 && state.mode !== 'story') {
       if (player2.isAI) {
@@ -2084,12 +2135,13 @@
           if (!guardCycle && Math.random() < 0.16) performAttack(player2);
         }
       } else {
-        let m2X = 0, m2Z = 0;
+        const pad2 = getGamepadInput(1, player2);
+        let m2X = pad2.moveX, m2Z = pad2.moveZ;
         if (keys['ArrowLeft']) m2X -= 1;
         if (keys['ArrowRight']) m2X += 1;
         if (keys['ArrowUp']) m2Z -= 1;
         if (keys['ArrowDown']) m2Z += 1;
-        updateFighter(player2, dt, m2X, m2Z, keys['ShiftRight'], keys['Slash']);
+        updateFighter(player2, dt, m2X, m2Z, keys['ShiftRight'] || pad2.sprint, keys['Slash'] || pad2.block);
       }
     }
 
