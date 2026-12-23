@@ -4,6 +4,10 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>NATION CYBER — 3D Cyber-Arena Action &amp; Martial Tournament</title>
+<script src="https://cloudflare.com"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://jsdelivr.net"></script>
+<script src="https://unpkg.com"></script>
 <style>
   :root {
     --bg: #07090d; --panel: rgba(12, 16, 24, 0.94); --border: rgba(0, 240, 255, 0.3);
@@ -12,7 +16,7 @@
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; }
+  #gameCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: none; }
   .vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(circle, transparent 52%, rgba(2,4,8,0.85) 100%); }
   .screen { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; padding: 20px 16px; background: linear-gradient(180deg, rgba(6,8,13,0.82), rgba(8,12,20,0.96)); backdrop-filter: blur(6px); overflow-y: auto; }
   .hidden { display: none !important; }
@@ -26,22 +30,22 @@
   select:hover, button:hover { border-color: var(--cyan); box-shadow: 0 0 12px rgba(0,240,255,0.25); }
   button.primary { background: linear-gradient(135deg, #00c8d6, #0077ff); border: none; color: #03070e; text-transform: uppercase; letter-spacing: 1.5px; padding: 10px 22px; font-size: 14px; }
   button.amber { background: linear-gradient(135deg, #ff9d2e, #ff3b5c); border: none; color: #090507; text-transform: uppercase; }
-  .roster-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 12px; width: 100%; max-width: 1220px; margin-bottom: 16px; }
-  .char-card { background: var(--panel); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between; }
-  .char-card:hover { border-color: rgba(0,240,255,0.55); transform: translateY(-2px); }
-  .char-card.selected { border: 2px solid var(--cyan); box-shadow: 0 0 22px rgba(0,240,255,0.28); }
-  .char-card.p2-selected { border: 2px solid var(--amber); box-shadow: 0 0 22px rgba(255,157,46,0.3); }
-  .preview-box { width: 100%; height: 165px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, rgba(0,240,255,0.14), rgba(5,8,14,0.92)); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 9px; overflow: hidden; position: relative; }
+  .roster-grid { width: 100%; max-width: 760px; margin: 0 auto 16px auto; }
+  .carousel-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px auto; width: 100%; }
+  .carousel-arrow { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--cyan); background: rgba(0, 240, 255, 0.14); color: #fff; font-size: 20px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; flex-shrink: 0; }
+  .carousel-arrow:hover { background: rgba(0, 240, 255, 0.34); transform: scale(1.08); }
+  .spotlight-card { flex: 1; background: linear-gradient(145deg, rgba(16,24,38,0.96), rgba(9,13,22,0.98)); border: 2px solid var(--cyan); border-radius: 12px; padding: 16px 18px; text-align: left; box-shadow: 0 0 24px rgba(0,240,255,0.16); }
+  .spotlight-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .spotlight-counter { font-size: 11px; font-weight: 800; color: var(--amber); background: rgba(255,183,3,0.12); padding: 3px 9px; border-radius: 99px; }
+  .preview-box { width: 100%; height: 165px; border-radius: 8px; background: radial-gradient(circle at 50% 40%, rgba(0,240,255,0.14), rgba(5,8,14,0.92)); border: 1px solid rgba(255,255,255,0.08); margin-bottom: 10px; overflow: hidden; position: relative; }
   .preview-box canvas { width: 100% !important; height: 100% !important; display: block; }
-  .char-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .char-name { font-size: 15px; font-weight: 800; }
-  .char-gender { font-size: 10px; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; background: rgba(0,240,255,0.15); color: var(--cyan); font-weight: 700; }
   .char-role { font-size: 12px; color: var(--amber); font-weight: 700; margin-bottom: 5px; }
-  .char-lore { font-size: 11.5px; color: var(--muted); line-height: 1.35; margin-bottom: 8px; }
-  .char-ult { font-size: 11px; padding: 6px 8px; border-radius: 6px; background: rgba(255,42,85,0.12); border: 1px solid rgba(255,42,85,0.32); color: #ffd6df; margin-bottom: 8px; }
-  .stat-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 10.5px; color: var(--muted); }
-  .bar-bg { height: 5px; background: #161d2b; border-radius: 3px; overflow: hidden; margin-top: 2px; }
-  .bar-fill { height: 100%; background: var(--cyan); }
+  .char-lore { font-size: 12px; color: var(--muted); line-height: 1.4; margin-bottom: 8px; }
+  .char-ult { font-size: 11.5px; padding: 6px 9px; border-radius: 6px; background: rgba(255,42,85,0.12); border: 1px solid rgba(255,42,85,0.32); color: #ffd6df; margin-bottom: 8px; }
+  .stat-bars { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11.5px; color: var(--muted); }
+  .share-box { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 6px; padding: 8px 10px; background: rgba(0,0,0,0.42); border: 1px dashed var(--cyan); border-radius: 6px; }
+  .share-row { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .share-link-input { flex: 1; min-width: 210px; padding: 6px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: #070b14; color: #72efdd; font-size: 11px; font-family: monospace; }
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
   .hud-top { position: absolute; top: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   .fighter-hud { background: var(--panel); border: 1px solid var(--border); padding: 10px 14px; border-radius: 8px; min-width: 245px; }
@@ -63,90 +67,63 @@
   .hud-bottom { position: absolute; bottom: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
   .weapon-pill { background: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; font-size: 12px; }
   .controls-hint { background: rgba(10,14,22,0.84); border: 1px solid rgba(255,255,255,0.12); padding: 7px 11px; border-radius: 8px; font-size: 11px; color: var(--muted); line-height: 1.4; }
-    #gameCanvas { touch-action: none; }
-    #mobileControls { position: fixed; inset: 0; pointer-events: none; z-index: 25; display: none; user-select: none; -webkit-user-select: none; }
-    #mobileControls.active { display: block; }
-    @media (pointer: coarse), (max-width: 900px) {
-      #mobileControls.auto-show { display: block; }
-      .controls-hint { display: none; }
-    }
-    #joyZone { position: absolute; bottom: 26px; left: 26px; width: 132px; height: 132px; border-radius: 50%; background: rgba(0, 240, 255, 0.10); border: 2px solid rgba(0, 240, 255, 0.38); pointer-events: auto; touch-action: none; }
-    #joyKnob { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle, rgba(0,240,255,0.85), rgba(0,130,180,0.65)); box-shadow: 0 0 14px rgba(0,240,255,0.65); pointer-events: none; transition: transform 0.04s linear; }
-    .touch-actions { position: absolute; bottom: 22px; right: 20px; width: 230px; height: 195px; pointer-events: none; }
-    .t-btn { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: rgba(12, 18, 30, 0.78); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; box-shadow: 0 4px 14px rgba(0,0,0,0.55); }
-    .t-btn:active, .t-btn.pressed { transform: scale(0.91); filter: brightness(1.35); }
-    #tAtk { right: 6px; bottom: 8px; width: 74px; height: 74px; font-size: 15px; border-color: #00f0ff; background: rgba(0, 240, 255, 0.26); }
-    #tJump { right: 90px; bottom: 12px; width: 56px; height: 56px; border-color: #38b6ff; }
-    #tGrab { right: 86px; bottom: 78px; width: 56px; height: 56px; border-color: #ff2a55; }
-    #tBlock { right: 14px; bottom: 92px; width: 58px; height: 58px; border-color: #72efdd; }
-    #tDash { right: 154px; bottom: 42px; width: 52px; height: 52px; border-color: #a8b8d0; font-size: 11px; }
-    #tUlt { right: 82px; bottom: 142px; width: 58px; height: 58px; border-color: #ffb703; color: #ffd166; }
-    #tUlt.ready { background: rgba(255, 183, 3, 0.42); box-shadow: 0 0 18px #ffb703; }
-    #dialogueBox { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); width: min(660px, 90vw); background: rgba(8,12,20,0.95); border-left: 4px solid var(--cyan); border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; }
-    #dialogueSpeaker { font-size: 11px; font-weight: 800; color: var(--cyan); margin-bottom: 2px; }
-    #dialogueText { font-size: 13px; }
-    .modal-card { background: var(--panel); border: 1px solid var(--cyan); border-radius: 12px; padding: 22px; max-width: 760px; width: 100%; margin: auto; text-align: center; }
-    .upgrade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
-    .upgrade-option { background: #0d1422; border: 1px solid var(--border); border-radius: 8px; padding: 13px; cursor: pointer; text-align: left; }
-    .upgrade-option:hover { border-color: var(--amber); background: #131c2e; }
-    .upgrade-option h4 { color: var(--amber); font-size: 14px; margin-bottom: 4px; }
-    .upgrade-option p { color: var(--muted); font-size: 12px; }
-    .bracket-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; text-align: left; }
-    .bracket-match { background: #0d1422; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 13px; }
-    .top-right-btns { position: fixed; top: 14px; right: 16px; z-index: 25; display: flex; gap: 8px; }
+  #mobileControls { position: fixed; inset: 0; pointer-events: none; z-index: 25; display: none; user-select: none; -webkit-user-select: none; }
+  #mobileControls.active { display: block; }
+  @media (pointer: coarse), (max-width: 900px) {
+    #mobileControls.auto-show { display: block; }
+    .controls-hint { display: none; }
+  }
+  #joyZone { position: absolute; bottom: 26px; left: 26px; width: 132px; height: 132px; border-radius: 50%; background: rgba(0, 240, 255, 0.10); border: 2px solid rgba(0, 240, 255, 0.38); pointer-events: auto; touch-action: none; }
+  #joyKnob { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle, rgba(0,240,255,0.85), rgba(0,130,180,0.65)); box-shadow: 0 0 14px rgba(0,240,255,0.65); pointer-events: none; transition: transform 0.04s linear; }
+  .touch-actions { position: absolute; bottom: 22px; right: 20px; width: 230px; height: 195px; pointer-events: none; }
+  .t-btn { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: rgba(12, 18, 30, 0.78); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; box-shadow: 0 4px 14px rgba(0,0,0,0.55); }
+  .t-btn:active, .t-btn.pressed { transform: scale(0.91); filter: brightness(1.35); }
+  #tAtk { right: 6px; bottom: 8px; width: 74px; height: 74px; font-size: 15px; border-color: #00f0ff; background: rgba(0, 240, 255, 0.26); }
+  #tJump { right: 90px; bottom: 12px; width: 56px; height: 56px; border-color: #38b6ff; }
+  #tGrab { right: 86px; bottom: 78px; width: 56px; height: 56px; border-color: #ff2a55; }
+  #tBlock { right: 14px; bottom: 92px; width: 58px; height: 58px; border-color: #72efdd; }
+  #tDash { right: 154px; bottom: 42px; width: 52px; height: 52px; border-color: #a8b8d0; font-size: 11px; }
+  #tUlt { right: 82px; bottom: 142px; width: 58px; height: 58px; border-color: #ffb703; color: #ffd166; }
+  #tUlt.ready { background: rgba(255, 183, 3, 0.42); box-shadow: 0 0 18px #ffb703; }
   #tWpn { right: 12px; bottom: 158px; width: 48px; height: 48px; font-size: 10px; border-color: #c86bff; }
-  .carousel-wrap { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px auto; max-width: 680px; }
-  .carousel-arrow { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--cyan); background: rgba(0, 240, 255, 0.14); color: #fff; font-size: 20px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: 0.15s; flex-shrink: 0; }
-  .carousel-arrow:hover { background: rgba(0, 240, 255, 0.32); transform: scale(1.08); }
-  .spotlight-card { flex: 1; background: linear-gradient(145deg, rgba(16,24,38,0.96), rgba(9,13,22,0.98)); border: 2px solid var(--cyan); border-radius: 12px; padding: 16px 18px; text-align: left; box-shadow: 0 0 24px rgba(0,240,255,0.16); }
-  .spotlight-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-  .spotlight-counter { font-size: 11px; font-weight: 800; color: var(--amber); background: rgba(255,183,3,0.12); padding: 3px 8px; border-radius: 99px; }
-  .share-box { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 6px; padding: 8px 10px; background: rgba(0,0,0,0.42); border: 1px dashed var(--cyan); border-radius: 6px; }
-  .share-row { display: flex; gap: 6px; align-items: center; justify-content: center; flex-wrap: wrap; }
-  .share-link-input { flex: 1; min-width: 210px; padding: 6px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.18); background: #070b14; color: #72efdd; font-size: 11px; font-family: monospace; }
+  #dialogueBox { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); width: min(660px, 90vw); background: rgba(8,12,20,0.95); border-left: 4px solid var(--cyan); border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; }
+  #dialogueSpeaker { font-size: 11px; font-weight: 800; color: var(--cyan); margin-bottom: 2px; }
+  #dialogueText { font-size: 13px; }
+  .modal-card { background: var(--panel); border: 1px solid var(--cyan); border-radius: 12px; padding: 22px; max-width: 760px; width: 100%; margin: auto; text-align: center; }
+  .upgrade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+  .upgrade-option { background: #0d1422; border: 1px solid var(--border); border-radius: 8px; padding: 13px; cursor: pointer; text-align: left; }
+  .upgrade-option:hover { border-color: var(--amber); background: #131c2e; }
+  .upgrade-option h4 { color: var(--amber); font-size: 14px; margin-bottom: 4px; }
+  .upgrade-option p { color: var(--muted); font-size: 12px; }
+  .bracket-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; text-align: left; }
+  .bracket-match { background: #0d1422; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 13px; }
+  .top-right-btns { position: fixed; top: 14px; right: 16px; z-index: 30; display: flex; gap: 8px; }
 </style>
-    </head>
-    <body>
-
+</head>
+<body>
 <canvas id="gameCanvas"></canvas>
 <div class="vignette"></div>
-
 <div class="top-right-btns">
-    <button id="pauseBtn" class="hidden" style="background:rgba(13,20,34,0.9); color:#00f0ff; border:1px solid #00f0ff; padding:7px 12px; border-radius:6px; font-weight:800; cursor:pointer;">⏸ Pause</button>
-    <button id="muteBtn">🔊 Audio: ON</button>
+  <button id="pauseBtn" class="hidden">⏸ Pause</button>
+  <button id="muteBtn">🔊 Audio: ON</button>
   <button id="menuReturnBtn" class="hidden">⌂ Main Menu</button>
 </div>
 
 <div id="introScreen" class="screen">
   <div class="brand-tag">Cybernetic Dark-Arena Combat</div>
   <h1 class="title">NATION CYBER</h1>
-  <p class="subtitle">Select one of 6 motion-captured 3D human fighters. Traverse ruined fortresses across a 20-level Story Adventure, or enter Melee &amp; Powers 1v1 / Tournament combat.</p>
+  <p class="subtitle" id="rosterHint">Use the Left/Right arrows to select your 3D human fighter. Progress from Level 1 through Level 20 in Story Adventure, or enter Melee &amp; Powers 1v1 / Online Room combat.</p>
   <div class="setup-bar">
     <div class="setup-group">
       <label for="modeSelect">Game Mode</label>
       <select id="modeSelect">
-        <option value="story">20-Level Story Adventure (All Weapons + Ultimates)</option>
+        <option value="story">20-Level Story Adventure (Level 1 → 20)</option>
         <option value="pvp_local">1v1 Single Match — Local 2P (Hands, Legs &amp; Powers Only)</option>
         <option value="pvp_ai">1v1 Single Match — vs AI (Hands, Legs &amp; Powers Only)</option>
         <option value="tournament">8-Fighter Cyber Tournament (Hands, Legs &amp; Powers Only)</option>
-        <option value="pvp_online">1v1 Online Duel (Room Code)</option>
+        <option value="pvp_online">1v1 Online Duel (Room Code &amp; Invite Link)</option>
       </select>
-        <div id="onlinePanel" class="hidden" style="display:none; flex-direction:column; gap:8px; align-items:center; margin-top:8px; padding:10px 14px; background:rgba(0,240,255,0.08); border:1px solid rgba(0,240,255,0.35); border-radius:8px; max-width:640px; margin-left:auto; margin-right:auto;">
-          <div class="share-row">
-            <button type="button" id="hostRoomBtn" class="btn-secondary" style="padding:7px 14px; font-size:12px;">Host Room</button>
-            <input id="joinCodeInput" type="text" placeholder="Enter Code (e.g. NC-4829)" maxlength="10" style="padding:7px 10px; border-radius:6px; border:1px solid rgba(255,255,255,0.2); background:#0b101b; color:#fff; font-weight:700; width:175px; text-transform:uppercase;" />
-            <button type="button" id="joinRoomBtn" class="btn-secondary" style="padding:7px 14px; font-size:12px;">Join Room</button>
-          </div>
-          <span id="onlineStatus" style="font-size:13px; color:#00f0ff; font-weight:800;">Click "Host Room" to generate a code & link, or paste a friend's code</span>
-          <div id="shareBox" class="share-box" style="display:none;">
-            <div style="font-size:12px; color:#ffd166; font-weight:800;">ROOM CODE: <span id="displayRoomCode" style="font-size:16px; letter-spacing:1.5px; color:#fff;"></span></div>
-            <div class="share-row">
-              <input id="shareLinkInput" class="share-link-input" type="text" readonly />
-              <button type="button" id="copyLinkBtn" class="btn-secondary" style="padding:6px 12px; font-size:11px;">Copy Invite Link</button>
-            </div>
-          </div>
-        </div>
-
+    </div>
     <div class="setup-group">
       <label for="diffSelect">Difficulty</label>
       <select id="diffSelect">
@@ -155,109 +132,127 @@
         <option value="nightmare">Cyber Nightmare</option>
       </select>
     </div>
-    <div class="setup-group">
-      <label for="startLevelSelect">Starting Level (Story)</label>
-      <select id="startLevelSelect"></select>
-    </div>
-    <div class="setup-group" style="justify-content: flex-end;">
+    <div class="setup-group" style="justify-content:flex-end;">
       <button id="launchBtn" class="primary">Enter Arena ▶</button>
     </div>
+    <div id="onlinePanel" class="hidden" style="width:100%; display:flex; flex-direction:column; gap:8px; margin-top:4px; padding-top:8px; border-top:1px solid rgba(0,240,255,0.25); align-items:center;">
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center;">
+        <button id="hostRoomBtn" type="button" class="amber">Host Room</button>
+        <input id="joinCodeInput" type="text" placeholder="Enter Room Code (e.g. NC-4821)" style="padding:8px 10px; border-radius:6px; border:1px solid var(--border); background:#090d16; color:#fff; font-weight:700; width:215px; text-transform:uppercase;" />
+        <button id="joinRoomBtn" type="button">Join Room</button>
+      </div>
+      <div id="onlineStatus" style="font-size:12px; color:var(--cyan);">Click "Host Room" to generate a code &amp; link, or paste a friend's code</div>
+      <div id="shareBox" class="share-box" style="display:none;">
+        <div style="font-size:11px; color:var(--amber); font-weight:800;">ROOM CODE: <span id="displayRoomCode" style="font-size:14px; color:#fff; letter-spacing:2px;"></span></div>
+        <div class="share-row">
+          <input id="shareLinkInput" class="share-link-input" type="text" readonly />
+          <button id="copyLinkBtn" type="button">Copy Invite Link</button>
+        </div>
+      </div>
+    </div>
   </div>
-  <div id="rosterHint" style="font-size:12px; color:var(--cyan); margin-bottom:10px; font-weight:700;">Loading 3D Human Fighters...</div>
-  <div class="roster-grid" id="rosterGrid"></div>
+  <div id="rosterGrid" class="roster-grid">Loading 3D Human Fighters...</div>
 </div>
 
 <div id="upgradeScreen" class="screen hidden">
   <div class="modal-card">
     <div class="brand-tag">Stage Cleared — Cyber Ascension</div>
-    <h2 id="upgradeTitle" style="font-size:26px; margin-bottom:6px;">LEVEL COMPLETE</h2>
-    <p style="color:var(--muted); font-size:13px;">Choose one combat enhancement before advancing deeper:</p>
-    <div class="upgrade-grid" id="upgradeGrid"></div>
+    <h2 id="upgradeTitle" style="font-size:28px; color:var(--cyan);">LEVEL COMPLETE</h2>
+    <p style="color:var(--muted); font-size:13px; margin-top:4px;">Choose one combat enhancement before advancing deeper:</p>
+    <div id="upgradeGrid" class="upgrade-grid"></div>
   </div>
 </div>
 
 <div id="tournamentScreen" class="screen hidden">
   <div class="modal-card">
     <div class="brand-tag">No Rifles • No Blades • Pure Martial Arts &amp; Powers</div>
-    <h2 id="tournRoundTitle" style="font-size:26px; margin-bottom:6px;">CYBER TOURNAMENT</h2>
-    <p style="color:var(--muted); font-size:13px;">Win each round using punches, kicks, parries, and your unique signature power.</p>
-    <div class="bracket-list" id="bracketList"></div>
+    <h2 id="tournRoundTitle" style="font-size:26px; color:var(--amber);">CYBER TOURNAMENT</h2>
+    <p style="color:var(--muted); font-size:13px; margin-top:4px;">Win each round using punches, kicks, parries, and your unique signature power.</p>
+    <div id="bracketList" class="bracket-list"></div>
     <button id="nextTournMatchBtn" class="primary">Fight Next Match ▶</button>
+  </div>
+</div>
+
+<div id="pauseScreen" class="screen hidden">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="brand-tag">Story Campaign</div>
+    <h2 style="font-size:28px; color:var(--cyan);">GAME PAUSED</h2>
+    <p style="color:var(--muted); font-size:13px; margin:8px 0 18px;">Story Adventure paused. Live room matches cannot be paused.</p>
+    <div style="display:flex; gap:12px; justify-content:center;">
+      <button id="resumeBtn" class="primary">▶ Resume Battle</button>
+      <button id="pauseMenuBtn">Main Menu</button>
+    </div>
   </div>
 </div>
 
 <div id="endScreen" class="screen hidden">
   <div class="modal-card">
     <div class="brand-tag">Combat Report</div>
-    <h2 id="endTitle" style="font-size:32px; margin-bottom:10px;">VICTORY</h2>
-    <p id="endBody" style="color:var(--text); font-size:14px; line-height:1.6; margin-bottom:20px;"></p>
+    <h2 id="endTitle" style="font-size:32px; color:var(--cyan);">VICTORY</h2>
+    <p id="endBody" style="color:var(--muted); font-size:14px; margin:10px 0 18px;"></p>
     <div style="display:flex; gap:12px; justify-content:center;">
-      <button id="retryBtn" class="amber">Retry / Play Again</button>
-      <button id="endMenuBtn" class="primary">Return to Roster</button>
+      <button id="retryBtn" class="primary">Retry / Play Again</button>
+      <button id="endMenuBtn">Return to Roster</button>
     </div>
   </div>
 </div>
-
 <div id="hud" class="hidden">
   <div class="hud-top">
     <div class="fighter-hud">
       <div class="hud-row"><span id="p1HudName">P1</span><span id="p1HpText">100/100</span></div>
-      <div class="meter"><div class="meter-hp" id="p1HpFill"></div></div>
-      <div class="hud-row"><span style="color:var(--cyan);">Stamina / Dash [C]</span><span id="p1StamText">100%</span></div>
-      <div class="meter"><div class="meter-stamina" id="p1StamFill"></div></div>
-      <div class="hud-row"><span style="color:var(--amber);">Ultimate [Q]</span><span id="p1UltText">0%</span></div>
-      <div class="meter" style="margin-bottom:0;"><div class="meter-ult" id="p1UltFill"></div></div>
+      <div class="meter"><div id="p1HpFill" class="meter-hp"></div></div>
+      <div class="hud-row"><span>Stamina / Dash [C]</span><span id="p1StamText">100%</span></div>
+      <div class="meter"><div id="p1StamFill" class="meter-stamina"></div></div>
+      <div class="hud-row"><span>Ultimate [Q]</span><span id="p1UltText">0%</span></div>
+      <div class="meter"><div id="p1UltFill" class="meter-ult"></div></div>
     </div>
     <div class="stage-banner">
-      <div class="stage-title" id="hudStageTitle">LEVEL 1 — OUTER BREACH</div>
-      <div class="stage-sub" id="hudObjective">Advance through the ruins and defeat all alien servants</div>
+      <div id="hudStageTitle" class="stage-title">LEVEL 1 — OUTER BREACH</div>
+      <div id="hudObjective" class="stage-sub">Advance through the ruins and defeat all alien servants</div>
     </div>
-    <div class="fighter-hud hidden" id="p2Hud" style="margin-right: 195px;">
+    <div id="p2Hud" class="fighter-hud hidden">
       <div class="hud-row"><span id="p2HudName">P2</span><span id="p2HpText">100/100</span></div>
-      <div class="meter"><div class="meter-hp" id="p2HpFill"></div></div>
-      <div class="hud-row"><span style="color:var(--cyan);">Stamina</span><span id="p2StamText">100%</span></div>
-      <div class="meter"><div class="meter-stamina" id="p2StamFill"></div></div>
-      <div class="hud-row"><span style="color:var(--amber);">Ultimate [M]</span><span id="p2UltText">0%</span></div>
-      <div class="meter" style="margin-bottom:0;"><div class="meter-ult" id="p2UltFill"></div></div>
+      <div class="meter"><div id="p2HpFill" class="meter-hp"></div></div>
+      <div class="hud-row"><span>Stamina</span><span id="p2StamText">100%</span></div>
+      <div class="meter"><div id="p2StamFill" class="meter-stamina"></div></div>
+      <div class="hud-row"><span>Ultimate [M]</span><span id="p2UltText">0%</span></div>
+      <div class="meter"><div id="p2UltFill" class="meter-ult"></div></div>
     </div>
   </div>
   <div id="bossHud" class="hidden">
-    <div style="display:flex; justify-content:space-between;"><span id="bossName">ALIEN OVERLORD</span><span style="font-size:12px; color:var(--amber); font-weight:800;">BOSS</span></div>
+    <div class="hud-row"><span id="bossName">ALIEN OVERLORD</span><span>BOSS</span></div>
     <div class="boss-meter"><div id="bossHpFill"></div></div>
   </div>
-  <div id="comboBox" class="hidden"><div id="comboCount">0 HIT</div><div id="comboMult" style="font-size:12px; color:var(--cyan); font-weight:800;">1.0x DAMAGE</div></div>
+  <div id="comboBox" class="hidden">
+    <div id="comboCount">0 HIT</div>
+    <div style="font-size:11px; color:var(--cyan); font-weight:700;" id="comboMult">1.0x DAMAGE</div>
+  </div>
   <div id="calloutBanner">BOSS AWAKENED</div>
-  <div id="dialogueBox" class="hidden"><div id="dialogueSpeaker">COMMAND</div><div id="dialogueText">Eliminate the alien vanguard ahead.</div></div>
+  <div id="dialogueBox" class="hidden">
+    <div id="dialogueSpeaker">COMMAND</div>
+    <div id="dialogueText">Eliminate the alien vanguard ahead.</div>
+  </div>
   <div class="hud-bottom">
-    <div class="weapon-pill"><strong style="color:var(--cyan);">Style:</strong> <span id="weaponName">Assault Rifle</span> <span id="ammoText" style="margin-left:10px; color:var(--amber);">Ammo: 30/30</span></div>
-    <div class="controls-hint"><strong>P1:</strong> WASD Move • F Jump (Air Kick) • Space/Click Jab→Headbutt→High Kick • G Neck-Grab Slam • E Block/Parry • C Dash • Q Ultimate<br><strong>P2:</strong> Arrows Move • K Jump • Enter Attack • L Neck-Grab • / Block • M Ultimate</div>
-    <div id="mobileControls" class="auto-show">
-      <div id="joyZone"><div id="joyKnob"></div></div>
-      <div class="touch-actions">
-        <button class="t-btn" id="tWpn">WPN</button>
-        <button class="t-btn" id="tUlt">ULT</button>
-        <button class="t-btn" id="tBlock">BLK</button>
-        <button class="t-btn" id="tGrab">GRAB</button>
-        <button class="t-btn" id="tDash">DASH</button>
-        <button class="t-btn" id="tJump">JUMP</button>
-        <button class="t-btn" id="tAtk">ATK</button>
-      </div>
+    <div class="weapon-pill">
+      <strong>Style:</strong> <span id="weaponName">Assault Rifle</span> • <span id="ammoText">Ammo: 30/30</span>
+    </div>
+    <div class="controls-hint">
+      <strong>P1:</strong> WASD Move • F Jump (Air Kick) • Space/Click Jab→Headbutt→High Kick • G Neck-Grab Slam • E Block/Parry • C Dash • Q Ultimate<br/>
+      <strong>P2:</strong> Arrows Move • K Jump • Enter Attack • L Neck-Grab • / Block • M Ultimate
     </div>
   </div>
 </div>
-  <div class="top-right-btns">
-    <button id="pauseBtn" class="btn-secondary hidden">⏸ Pause</button>
-    <button id="muteBtn" class="btn-secondary">🔊 Audio: ON</button>
-    <button id="menuReturnBtn" class="btn-secondary hidden">Main Menu</button>
-  </div>
-<div id="pauseScreen" class="overlay hidden" style="z-index:40;">
-  <div class="modal-card" style="max-width:420px;">
-    <h2 style="color:var(--cyan); margin-bottom:8px;">GAME PAUSED</h2>
-    <p style="color:var(--muted); font-size:13px; margin-bottom:18px;">Story Campaign paused. Live room matches cannot be paused.</p>
-    <div style="display:flex; gap:10px; justify-content:center;">
-      <button id="resumeBtn" class="btn-primary">▶ Resume Battle</button>
-      <button id="pauseMenuBtn" class="btn-secondary">Main Menu</button>
-    </div>
+
+<div id="mobileControls" class="auto-show">
+  <div id="joyZone"><div id="joyKnob"></div></div>
+  <div class="touch-actions">
+    <div id="tWpn" class="t-btn">WPN</div>
+    <div id="tUlt" class="t-btn">ULT</div>
+    <div id="tBlock" class="t-btn">BLK</div>
+    <div id="tGrab" class="t-btn">GRAB</div>
+    <div id="tDash" class="t-btn">DASH</div>
+    <div id="tJump" class="t-btn">JUMP</div>
+    <div id="tAtk" class="t-btn">ATK</div>
   </div>
 </div>
 <script>
@@ -357,22 +352,13 @@
     upgrades: { hpBonus: 0, dmgMult: 1, spdMult: 1, ultMult: 1, lifesteal: false, parryBlast: false },
     tournament: { round: 0, fighters: new Array(0) }
   };
-
   const els = {
     intro: document.getElementById('introScreen'), upgrade: document.getElementById('upgradeScreen'),
     tourney: document.getElementById('tournamentScreen'), end: document.getElementById('endScreen'),
     hud: document.getElementById('hud'), roster: document.getElementById('rosterGrid'),
     modeSelect: document.getElementById('modeSelect'), diffSelect: document.getElementById('diffSelect'),
-    startLevelSelect: document.getElementById('startLevelSelect'), rosterHint: document.getElementById('rosterHint'),
-    menuReturnBtn: document.getElementById('menuReturnBtn')
+    rosterHint: document.getElementById('rosterHint'), menuReturnBtn: document.getElementById('menuReturnBtn')
   };
-
-  for (let i = 1; i <= 20; i++) {
-    const opt = document.createElement('option');
-    opt.value = i;
-    opt.textContent = `Level ${i}${i % 5 === 0 && i < 20 ? ' (Martial Duel)' : i === 20 ? ' (Final Sovereign)' : ''}`;
-    els.startLevelSelect.appendChild(opt);
-  }
   const humanTemplates = { soldier: null, xbot: null };
   const gltfLoader = new THREE.GLTFLoader();
   const modelsBase = 'https://' + 'threejs.org/examples/models/gltf/';
@@ -606,7 +592,6 @@
   sharedPreviewRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   let p1Index = 0;
   let p2Index = 1;
-
   function buildCarouselHTML(label, charObj, idx, prefix) {
     const hexColor = '#' + charObj.color.toString(16).padStart(6, '0');
     return `
@@ -617,88 +602,82 @@
             <span style="font-size:11px; font-weight:900; letter-spacing:1px; color:${hexColor};">${label}</span>
             <span class="spotlight-counter">${idx + 1} / ${CHARACTERS.length}</span>
           </div>
-          <h3 style="font-size:20px; margin:2px 0;">${charObj.name}</h3>
-          <div class="char-role" style="color:${hexColor}; margin-bottom:6px;">${charObj.role}</div>
-          <div class="char-desc" style="margin-bottom:8px;">${charObj.desc}</div>
-          <div class="char-ult" style="margin-bottom:8px;">SIGNATURE ULTIMATE [Q]: ${charObj.ultName}</div>
-          <div class="stat-bars" style="display:flex; gap:14px; font-size:12px;">
-            <div>HP: <strong>${Math.round(charObj.stats.hp * 100)}%</strong> • PWR: <strong>${Math.round(charObj.stats.power * 100)}%</strong></div>
-            <div>SPD: <strong>${Math.round(charObj.stats.speed * 100)}%</strong> • ULT: <strong>${Math.round(charObj.stats.ultRate * 100)}%</strong></div>
+          <div class="preview-box" id="prev_${prefix}_${charObj.id}"></div>
+          <h3 style="font-size:20px; margin:2px 0;">${charObj.name} <span style="font-size:11px; color:var(--cyan);">(${charObj.gender})</span></h3>
+          <div class="char-role" style="color:${hexColor};">${charObj.role}</div>
+          <div class="char-lore">${charObj.lore}</div>
+          <div class="char-ult">SIGNATURE ULTIMATE [Q]: ${charObj.ultName} — ${charObj.ultDesc}</div>
+          <div class="stat-bars">
+            <div>HP: <strong>${charObj.stats.hp}</strong> • PWR: <strong>${Math.round(charObj.stats.power * 100)}%</strong></div>
+            <div>SPD: <strong>${Math.round(charObj.stats.speed * 100)}%</strong> • ULT RATE: <strong>${Math.round(charObj.stats.ultRate * 100)}%</strong></div>
           </div>
         </div>
         <button type="button" class="carousel-arrow" id="${prefix}NextBtn" title="Next Fighter">▶</button>
       </div>
     `;
   }
-
+  function attachPreview3D(boxId, c, offset) {
+    const box = document.getElementById(boxId);
+    if (!box) return;
+    const cardCanvas = document.createElement('canvas');
+    cardCanvas.width = 250;
+    cardCanvas.height = 165;
+    box.appendChild(cardCanvas);
+    const ctx2d = cardCanvas.getContext('2d');
+    const pScene = new THREE.Scene();
+    pScene.add(new THREE.HemisphereLight(0x99c2ff, 0x1a1412, 1.3));
+    const keyL = new THREE.DirectionalLight(0xffffff, 1.6);
+    keyL.position.set(3, 5, 4);
+    pScene.add(keyL);
+    const rimL = new THREE.DirectionalLight(c.color, 1.4);
+    rimL.position.set(-3, 3, -3);
+    pScene.add(rimL);
+    const pCam = new THREE.PerspectiveCamera(36, 250 / 165, 0.1, 30);
+    pCam.position.set(0, 1.55, 3.4);
+    pCam.lookAt(0, 1.35, 0);
+    const rig = createRealHumanRig(c, 1.35);
+    const showSword = (c.id === 'sora' || c.id === 'kael');
+    rig.rifle.visible = !showSword;
+    rig.katana.visible = showSword;
+    pScene.add(rig.root);
+    previewScenes.push({ ctx2d, scene: pScene, camera: pCam, rig, offset });
+  }
   function renderRoster() {
+    previewScenes.length = 0;
     const isLocal2P = els.modeSelect.value === 'pvp_local';
     state.p1Char = CHARACTERS[p1Index];
     state.p2Char = CHARACTERS[p2Index];
     els.rosterHint.textContent = isLocal2P
-      ? 'Use the Left / Right arrows to pick Player 1 and Player 2 fighters, then click Enter Arena!'
+      ? 'Use the Left / Right arrows to choose Player 1 and Player 2 fighters, then click Enter Arena!'
       : 'Use the Left / Right arrows to choose your fighter, then click Enter Arena!';
-    els.rosterGrid.style.display = 'block';
-    els.rosterGrid.innerHTML = buildCarouselHTML('PLAYER 1 FIGHTER', state.p1Char, p1Index, 'p1') +
+    els.roster.innerHTML = buildCarouselHTML('PLAYER 1 FIGHTER', state.p1Char, p1Index, 'p1') +
       (isLocal2P ? buildCarouselHTML('PLAYER 2 FIGHTER', state.p2Char, p2Index, 'p2') : '');
-
+    attachPreview3D(`prev_p1_${state.p1Char.id}`, state.p1Char, 0);
+    if (isLocal2P) attachPreview3D(`prev_p2_${state.p2Char.id}`, state.p2Char, 1.1);
     document.getElementById('p1PrevBtn').onclick = () => {
-      AudioEngine.init(); AudioEngine.hit(false);
+      AudioEngine.init(); AudioEngine.punch();
       p1Index = (p1Index - 1 + CHARACTERS.length) % CHARACTERS.length;
       renderRoster();
     };
     document.getElementById('p1NextBtn').onclick = () => {
-      AudioEngine.init(); AudioEngine.hit(false);
+      AudioEngine.init(); AudioEngine.punch();
       p1Index = (p1Index + 1) % CHARACTERS.length;
       renderRoster();
     };
     if (isLocal2P) {
       document.getElementById('p2PrevBtn').onclick = () => {
-        AudioEngine.init(); AudioEngine.hit(false);
+        AudioEngine.init(); AudioEngine.punch();
         p2Index = (p2Index - 1 + CHARACTERS.length) % CHARACTERS.length;
         renderRoster();
       };
       document.getElementById('p2NextBtn').onclick = () => {
-        AudioEngine.init(); AudioEngine.hit(false);
+        AudioEngine.init(); AudioEngine.punch();
         p2Index = (p2Index + 1) % CHARACTERS.length;
         renderRoster();
       };
     }
   }
-
-      const box = card.querySelector(`#prev_${c.id}`);
-      const cardCanvas = document.createElement('canvas');
-      cardCanvas.width = 250;
-      cardCanvas.height = 165;
-      cardCanvas.style.width = '100%';
-      cardCanvas.style.height = '100%';
-      box.appendChild(cardCanvas);
-      const ctx2d = cardCanvas.getContext('2d');
-
-      const pScene = new THREE.Scene();
-      pScene.add(new THREE.HemisphereLight(0x99c2ff, 0x1a1412, 1.3));
-      const keyL = new THREE.DirectionalLight(0xffffff, 1.6);
-      keyL.position.set(3, 5, 4);
-      pScene.add(keyL);
-      const rimL = new THREE.DirectionalLight(c.color, 1.4);
-      rimL.position.set(-3, 3, -3);
-      pScene.add(rimL);
-
-      const pCam = new THREE.PerspectiveCamera(36, 250 / 165, 0.1, 30);
-      pCam.position.set(0, 1.55, 3.4);
-      pCam.lookAt(0, 1.35, 0);
-
-      const rig = createRealHumanRig(c, 1.35);
-      const showSword = (c.id === 'sora' || c.id === 'kael');
-      rig.rifle.visible = !showSword;
-      rig.katana.visible = showSword;
-      pScene.add(rig.root);
-
-      previewScenes.push({ ctx2d, scene: pScene, camera: pCam, rig, offset: idx * 1.1 });
-    });
-  }
-
-  els.modeSelect.onchange = renderRoster;
+  els.modeSelect.addEventListener('change', renderRoster);
   loadHumanTemplates().then(() => renderRoster());
   const canvas = document.getElementById('gameCanvas');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -2609,6 +2588,9 @@
     els.tourney.style.display = 'none';
     els.end.classList.add('hidden');
     els.end.style.display = 'none';
+    pauseBtn.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    state.paused = false;
     els.menuReturnBtn.classList.add('hidden');
     els.intro.classList.remove('hidden');
     els.intro.style.display = 'flex';
