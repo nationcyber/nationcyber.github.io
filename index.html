@@ -63,21 +63,41 @@
   .hud-bottom { position: absolute; bottom: 14px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
   .weapon-pill { background: var(--panel); border: 1px solid var(--border); padding: 8px 14px; border-radius: 8px; font-size: 12px; }
   .controls-hint { background: rgba(10,14,22,0.84); border: 1px solid rgba(255,255,255,0.12); padding: 7px 11px; border-radius: 8px; font-size: 11px; color: var(--muted); line-height: 1.4; }
-  #dialogueBox { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); width: min(660px, 90vw); background: rgba(8,12,20,0.95); border-left: 4px solid var(--cyan); border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; }
-  #dialogueSpeaker { font-size: 11px; font-weight: 800; color: var(--cyan); margin-bottom: 2px; }
-  #dialogueText { font-size: 13px; }
-  .modal-card { background: var(--panel); border: 1px solid var(--cyan); border-radius: 12px; padding: 22px; max-width: 760px; width: 100%; margin: auto; text-align: center; }
-  .upgrade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
-  .upgrade-option { background: #0d1422; border: 1px solid var(--border); border-radius: 8px; padding: 13px; cursor: pointer; text-align: left; }
-  .upgrade-option:hover { border-color: var(--amber); background: #131c2e; }
-  .upgrade-option h4 { color: var(--amber); font-size: 14px; margin-bottom: 4px; }
-  .upgrade-option p { color: var(--muted); font-size: 12px; }
-  .bracket-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; text-align: left; }
-  .bracket-match { background: #0d1422; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 13px; }
-  .top-right-btns { position: fixed; top: 14px; right: 16px; z-index: 25; display: flex; gap: 8px; }
-</style>
-</head>
-<body>
+    #gameCanvas { touch-action: none; }
+    #mobileControls { position: fixed; inset: 0; pointer-events: none; z-index: 25; display: none; user-select: none; -webkit-user-select: none; }
+    #mobileControls.active { display: block; }
+    @media (pointer: coarse), (max-width: 900px) {
+      #mobileControls.auto-show { display: block; }
+      .controls-hint { display: none; }
+    }
+    #joyZone { position: absolute; bottom: 26px; left: 26px; width: 132px; height: 132px; border-radius: 50%; background: rgba(0, 240, 255, 0.10); border: 2px solid rgba(0, 240, 255, 0.38); pointer-events: auto; touch-action: none; }
+    #joyKnob { position: absolute; top: 50%; left: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: radial-gradient(circle, rgba(0,240,255,0.85), rgba(0,130,180,0.65)); box-shadow: 0 0 14px rgba(0,240,255,0.65); pointer-events: none; transition: transform 0.04s linear; }
+    .touch-actions { position: absolute; bottom: 22px; right: 20px; width: 230px; height: 195px; pointer-events: none; }
+    .t-btn { position: absolute; border-radius: 50%; border: 2px solid rgba(255,255,255,0.28); background: rgba(12, 18, 30, 0.78); color: #fff; font-weight: 800; font-size: 12px; letter-spacing: 0.5px; display: flex; align-items: center; justify-content: center; pointer-events: auto; touch-action: none; box-shadow: 0 4px 14px rgba(0,0,0,0.55); }
+    .t-btn:active, .t-btn.pressed { transform: scale(0.91); filter: brightness(1.35); }
+    #tAtk { right: 6px; bottom: 8px; width: 74px; height: 74px; font-size: 15px; border-color: #00f0ff; background: rgba(0, 240, 255, 0.26); }
+    #tJump { right: 90px; bottom: 12px; width: 56px; height: 56px; border-color: #38b6ff; }
+    #tGrab { right: 86px; bottom: 78px; width: 56px; height: 56px; border-color: #ff2a55; }
+    #tBlock { right: 14px; bottom: 92px; width: 58px; height: 58px; border-color: #72efdd; }
+    #tDash { right: 154px; bottom: 42px; width: 52px; height: 52px; border-color: #a8b8d0; font-size: 11px; }
+    #tUlt { right: 82px; bottom: 142px; width: 58px; height: 58px; border-color: #ffb703; color: #ffd166; }
+    #tUlt.ready { background: rgba(255, 183, 3, 0.42); box-shadow: 0 0 18px #ffb703; }
+    #tWpn { right: 12px; bottom: 158px; width: 48px; height: 48px; font-size: 10px; border-color: #c86bff; }
+    #dialogueBox { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%); width: min(660px, 90vw); background: rgba(8,12,20,0.95); border-left: 4px solid var(--cyan); border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; }
+    #dialogueSpeaker { font-size: 11px; font-weight: 800; color: var(--cyan); margin-bottom: 2px; }
+    #dialogueText { font-size: 13px; }
+    .modal-card { background: var(--panel); border: 1px solid var(--cyan); border-radius: 12px; padding: 22px; max-width: 760px; width: 100%; margin: auto; text-align: center; }
+    .upgrade-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 16px 0; }
+    .upgrade-option { background: #0d1422; border: 1px solid var(--border); border-radius: 8px; padding: 13px; cursor: pointer; text-align: left; }
+    .upgrade-option:hover { border-color: var(--amber); background: #131c2e; }
+    .upgrade-option h4 { color: var(--amber); font-size: 14px; margin-bottom: 4px; }
+    .upgrade-option p { color: var(--muted); font-size: 12px; }
+    .bracket-list { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; text-align: left; }
+    .bracket-match { background: #0d1422; border: 1px solid var(--border); padding: 10px 14px; border-radius: 6px; display: flex; justify-content: space-between; font-size: 13px; }
+    .top-right-btns { position: fixed; top: 14px; right: 16px; z-index: 25; display: flex; gap: 8px; }
+    </style>
+    </head>
+    <body>
 
 <canvas id="gameCanvas"></canvas>
 <div class="vignette"></div>
@@ -185,6 +205,18 @@
   <div class="hud-bottom">
     <div class="weapon-pill"><strong style="color:var(--cyan);">Style:</strong> <span id="weaponName">Assault Rifle</span> <span id="ammoText" style="margin-left:10px; color:var(--amber);">Ammo: 30/30</span></div>
     <div class="controls-hint"><strong>P1:</strong> WASD Move • F Jump (Air Kick) • Space/Click Jab→Headbutt→High Kick • G Neck-Grab Slam • E Block/Parry • C Dash • Q Ultimate<br><strong>P2:</strong> Arrows Move • K Jump • Enter Attack • L Neck-Grab • / Block • M Ultimate</div>
+    <div id="mobileControls" class="auto-show">
+      <div id="joyZone"><div id="joyKnob"></div></div>
+      <div class="touch-actions">
+        <button class="t-btn" id="tWpn">WPN</button>
+        <button class="t-btn" id="tUlt">ULT</button>
+        <button class="t-btn" id="tBlock">BLK</button>
+        <button class="t-btn" id="tGrab">GRAB</button>
+        <button class="t-btn" id="tDash">DASH</button>
+        <button class="t-btn" id="tJump">JUMP</button>
+        <button class="t-btn" id="tAtk">ATK</button>
+      </div>
+    </div>
   </div>
 </div>
 <script>
@@ -1377,7 +1409,93 @@
     }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-  canvas.addEventListener('mousedown', () => { if (state.running && player) performAttack(player); });
+  canvas.addEventListener('mousedown', (e) => {
+    if (e.target === canvas && state.running && player) performAttack(player);
+  });
+
+  const touchState = { moveX: 0, moveZ: 0, sprint: false, block: false };
+  const joyZone = document.getElementById('joyZone');
+  const joyKnob = document.getElementById('joyKnob');
+  let joyTouchId = null;
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const maxR = rect.width * 0.42;
+    let dx = clientX - cx;
+    let dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    if (dist > maxR) {
+      dx = (dx / dist) * maxR;
+      dy = (dy / dist) * maxR;
+    }
+    joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+    touchState.moveX = dist > 10 ? dx / maxR : 0;
+    touchState.moveZ = dist > 10 ? dy / maxR : 0;
+    touchState.sprint = dist > maxR * 0.82;
+  }
+
+  function resetJoystick() {
+    joyTouchId = null;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    touchState.moveX = 0;
+    touchState.moveZ = 0;
+    touchState.sprint = false;
+  }
+
+  if (joyZone) {
+    joyZone.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      const t = e.changedTouches[0];
+      joyTouchId = t.identifier;
+      updateJoystick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) updateJoystick(t.clientX, t.clientY);
+      }
+    }, { passive: false });
+
+    const endJoy = (e) => {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joyTouchId) resetJoystick();
+      }
+    };
+    joyZone.addEventListener('touchend', endJoy);
+    joyZone.addEventListener('touchcancel', endJoy);
+  }
+
+  function bindTouchAction(id, onDown, onUp) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      btn.classList.add('pressed');
+      if (state.running && player && onDown) onDown();
+    }, { passive: false });
+    const release = (e) => {
+      e.preventDefault();
+      btn.classList.remove('pressed');
+      if (onUp) onUp();
+    };
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('touchcancel', release, { passive: false });
+  }
+
+  bindTouchAction('tAtk', () => performAttack(player));
+  bindTouchAction('tJump', () => performJump(player));
+  bindTouchAction('tGrab', () => performNeckGrab(player));
+  bindTouchAction('tDash', () => performDash(player));
+  bindTouchAction('tUlt', () => triggerUltimate(player));
+  bindTouchAction('tBlock', () => { touchState.block = true; }, () => { touchState.block = false; });
+  bindTouchAction('tWpn', () => {
+    const order = ['rifle', 'sword', 'martial'];
+    const next = order[(order.indexOf(player.weapon) + 1) % order.length];
+    setFighterWeapon(player, next);
+  });
   function hideAllScreens() {
     [els.intro, els.upgrade, els.tourney, els.end].forEach(el => {
       if (el) {
@@ -1869,7 +1987,8 @@
     document.getElementById('p1StamFill').style.width = `${player.stamina}%`;
     document.getElementById('p1UltText').textContent = `${Math.round(player.ult)}%`;
     document.getElementById('p1UltFill').style.width = `${player.ult}%`;
-
+    const tUltBtn = document.getElementById('tUlt');
+    if (tUltBtn) tUltBtn.classList.toggle('ready', player.ult >= 100);
     document.getElementById('weaponName').textContent = player.weapon === 'rifle' ? 'Assault Rifle' : player.weapon === 'sword' ? 'Cyber Katana' : 'Hands & Legs (3-Hit Combo)';
     document.getElementById('ammoText').textContent = player.weapon === 'rifle' ? (player.reloading > 0 ? 'Reloading...' : `Ammo: ${player.ammo}/${player.maxAmmo}`) : 'Dash [C] & Ultimate [Q] Ready';
 
@@ -1929,13 +2048,12 @@
       state.comboTimer -= dt;
       if (state.comboTimer <= 0) state.combo = 0;
     }
-
-    let m1X = 0, m1Z = 0;
+    let m1X = touchState.moveX, m1Z = touchState.moveZ;
     if (keys['KeyA'] || (state.mode === 'story' && keys['ArrowLeft'])) m1X -= 1;
     if (keys['KeyD'] || (state.mode === 'story' && keys['ArrowRight'])) m1X += 1;
     if (keys['KeyW'] || (state.mode === 'story' && keys['ArrowUp'])) m1Z -= 1;
     if (keys['KeyS'] || (state.mode === 'story' && keys['ArrowDown'])) m1Z += 1;
-    updateFighter(player, dt, m1X, m1Z, keys['ShiftLeft'], keys['KeyE']);
+    updateFighter(player, dt, m1X, m1Z, keys['ShiftLeft'] || touchState.sprint, keys['KeyE'] || touchState.block);
 
     if (player2 && state.mode !== 'story') {
       if (player2.isAI) {
