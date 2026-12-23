@@ -240,11 +240,12 @@
     });
   }
   const baseCdn = 'https://' + 'cdn.jsdelivr.net/npm/three' + '@0.128.0';
-  const peerCdn = 'https://' + 'https://unpkg.com' + '@1.5.4/dist/peerjs.min.js';
+  const peerCdn1 = 'https://' + 'cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+  const peerCdn2 = 'https://' + 'https://unpkg.com';
   loadScript(baseCdn + '/build/three.min.js')
     .then(() => loadScript(baseCdn + '/examples/js/loaders/GLTFLoader.js'))
     .then(() => loadScript(baseCdn + '/examples/js/utils/SkeletonUtils.js'))
-    .then(() => loadScript(peerCdn).catch(() => {}))
+    .then(() => loadScript(peerCdn1).catch(() => loadScript(peerCdn2)).catch(() => {}))
     .then(() => bootGame())
     .catch(() => {
       document.getElementById('rosterHint').textContent = 'Check internet connection to load 3D human assets.';
