@@ -1200,30 +1200,158 @@
       showCallout('BOSS ENRAGED!');
     }
   }
+  function spawnUltRing(pos, colorHex, maxLife = 0.6) {
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.6, 1.5, 32),
+      new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(pos.x, pos.y + 0.16, pos.z);
+    scene.add(ring);
+    shockwaves.push({ mesh: ring, radius: 1, life: maxLife });
+  }
 
   function triggerUltimate(f) {
     if (!f || f.ult < 100 || f.stunTimer > 0) return;
     f.ult = 0;
     AudioEngine.ultimate();
-    state.hitStop = 0.08;
-    state.shake = 0.55;
+    state.hitStop = 0.09;
+    state.shake = 0.6;
     showCallout(`${f.char.name}: ${f.char.ultName}!`);
-    spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), f.char.color, 36, 14);
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(0.6, 1.4, 32),
-      new THREE.MeshBasicMaterial({ color: f.char.color, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.set(f.pos.x, 0.15, f.pos.z);
-    scene.add(ring);
-    shockwaves.push({ mesh: ring, radius: 1, life: 0.55 });
-    if (f.char.id === 'ren') f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * 0.25));
-    if (f.char.id === 'valeria') f.stamina = 100;
-    const ultDmg = Math.round(135 * f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult));
+
+    const powerMult = f.char.stats.power * (f.isP2 ? 1 : state.upgrades.dmgMult);
     const targets = state.mode === 'story' ? enemies : [f.isP2 ? player : player2];
+    aimFighterAtNearestTarget(f, 45);
+    const forward = new THREE.Vector3(Math.sin(f.yaw), 0, Math.cos(f.yaw));
+
+    // Find nearest living target for targeted ultimates
+    let nearest = null;
+    let bestDist = Infinity;
     targets.forEach(t => {
-      if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 13.5) dealDamageToTarget(f, t, ultDmg, true);
+      if (t && t.hp > 0) {
+        const d = f.pos.distanceTo(t.pos);
+        if (d < bestDist) { bestDist = d; nearest = t; }
+      }
     });
+
+    if (f.char.id === 'kael') {
+      // KAEL: Shadow Blink Teleport behind target + Void Crescent Slash
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), f.char.color, 32, 12);
+      spawnUltRing(f.pos, f.char.color, 0.45);
+      if (nearest) {
+        const behind = new THREE.Vector3(Math.sin(nearest.yaw || 0), 0, Math.cos(nearest.yaw || 0)).multiplyScalar(-2.4);
+        f.pos.x = THREE.MathUtils.clamp(nearest.pos.x + behind.x, -19.5, 19.5);
+        f.pos.z = THREE.MathUtils.clamp(nearest.pos.z + behind.z, -116, 26);
+        f.pos.y = nearest.pos.y;
+        aimFighterAtNearestTarget(f, 15);
+      }
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xc86bff, 40, 15);
+      spawnUltRing(f.pos, 0xc86bff, 0.65);
+      targets.forEach(t => {
+        if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 9.5) {
+          t.stunTimer = 1.2;
+          dealDamageToTarget(f, t, Math.round(145 * powerMult), true, forward);
+        }
+      });
+
+    } else if (f.char.id === 'sora') {
+      // SORA: Solar Nova Lance — Giant blazing plasma beam projectile
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0xffb703, 30, 10);
+      spawnUltRing(f.pos, 0xffb703, 0.5);
+      const beamMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 3.6, 14),
+        new THREE.MeshBasicMaterial({ color: 0xffd166 })
+      );
+      beamMesh.rotation.x = Math.PI / 2;
+      beamMesh.rotation.y = f.yaw;
+      beamMesh.position.copy(f.pos).add(new THREE.Vector3(0, 1.7, 0)).addScaledVector(forward, 2.2);
+      scene.add(beamMesh);
+      projectiles.push({
+        mesh: beamMesh,
+        vel: forward.clone().multiplyScalar(44),
+        owner: f,
+        dmg: Math.round(155 * powerMult),
+        life: 1.6,
+        isUlt: true,
+        pierce: true
+      });
+
+    } else if (f.char.id === 'darius') {
+      // DARIUS: Seismic Tectonic Slam — Triple shockwave + heavy knockback & stun
+      f.velY = 9.0;
+      f.grounded = false;
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xff5400, 45, 16);
+      spawnUltRing(f.pos, 0xff5400, 0.5);
+      setTimeout(() => spawnUltRing(f.pos, 0xff9d2e, 0.65), 110);
+      setTimeout(() => spawnUltRing(f.pos, 0xff2a55, 0.8), 220);
+      targets.forEach(t => {
+        if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 14.5) {
+          const push = new THREE.Vector3().subVectors(t.pos, f.pos).normalize();
+          t.stunTimer = 1.5;
+          dealDamageToTarget(f, t, Math.round(150 * powerMult), true, push);
+        }
+      });
+
+    } else if (f.char.id === 'nyx') {
+      // NYX: Absolute Zero Barrage — 5-way fan of freezing cryo-shards
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.6, 0)), 0x00f0ff, 34, 12);
+      spawnUltRing(f.pos, 0x00f0ff, 0.55);
+      const angles = [-0.36, -0.18, 0, 0.18, 0.36];
+      angles.forEach(offset => {
+        const ang = f.yaw + offset;
+        const dir = new THREE.Vector3(Math.sin(ang), 0, Math.cos(ang));
+        const shard = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.36, 0),
+          new THREE.MeshBasicMaterial({ color: 0x72efdd })
+        );
+        shard.position.copy(f.pos).add(new THREE.Vector3(0, 1.75, 0)).addScaledVector(dir, 1.5);
+        scene.add(shard);
+        projectiles.push({
+          mesh: shard,
+          vel: dir.multiplyScalar(38),
+          owner: f,
+          dmg: Math.round(44 * powerMult),
+          life: 1.5,
+          isUlt: true,
+          freezeStun: 2.0
+        });
+      });
+
+    } else if (f.char.id === 'valeria') {
+      // VALERIA: Orbital Thunder Strike — Vertical lightning bolt on target + 100% Stamina
+      f.stamina = 100;
+      const strikePos = nearest ? nearest.pos.clone() : f.pos.clone().addScaledVector(forward, 8);
+      const bolt = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 1.1, 26, 12),
+        new THREE.MeshBasicMaterial({ color: 0x38b6ff, transparent: true, opacity: 0.92 })
+      );
+      bolt.position.set(strikePos.x, strikePos.y + 13, strikePos.z);
+      scene.add(bolt);
+      setTimeout(() => scene.remove(bolt), 340);
+
+      spawnParticles(strikePos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x38b6ff, 44, 16);
+      spawnUltRing(strikePos, 0x38b6ff, 0.7);
+      targets.forEach(t => {
+        if (t && t.hp > 0 && t.pos.distanceTo(strikePos) <= 8.5) {
+          t.stunTimer = 1.1;
+          dealDamageToTarget(f, t, Math.round(160 * powerMult), true, forward);
+        }
+      });
+
+    } else {
+      // REN (and fallback): Nanite Overdrive Pulse — Heal 35% HP + Bio-Shockwave
+      f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * 0.35));
+      f.stamina = 100;
+      spawnParticles(f.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 0x19e68c, 42, 14);
+      spawnUltRing(f.pos, 0x19e68c, 0.7);
+      targets.forEach(t => {
+        if (t && t.hp > 0 && t.pos.distanceTo(f.pos) <= 13.5) {
+          const push = new THREE.Vector3().subVectors(t.pos, f.pos).normalize();
+          dealDamageToTarget(f, t, Math.round(125 * powerMult), true, push);
+          f.hp = Math.min(f.maxHp, f.hp + 15);
+        }
+      });
+    }
   }
   const keys = {};
   window.addEventListener('keydown', (e) => {
@@ -1849,31 +1977,46 @@
 
     if (state.mode === 'story') updateEnemies(dt);
 
-    for (let i = projectiles.length - 1; i >= 0; i--) {
+      for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       p.life -= dt;
       p.mesh.position.addScaledVector(p.vel, dt);
       let hit = false;
-      if (p.owner === player) {
-        for (const e of enemies) {
-          if (e.hp > 0 && p.mesh.position.distanceTo(e.pos.clone().add(new THREE.Vector3(0, 1.8, 0))) < (e.isBoss ? 2.4 : 1.3)) {
-            const ws = new THREE.Vector3();
-            e.rig.weakSpot.getWorldPosition(ws);
-            dealDamageToTarget(player, e, p.dmg, p.mesh.position.distanceTo(ws) < 1.25);
-            hit = true;
-            break;
+
+      if (p.owner === player || p.owner === player2) {
+        const pTargets = state.mode === 'story' ? enemies : [p.owner === player ? player2 : player];
+        for (const t of pTargets) {
+          if (!t || t.hp <= 0) continue;
+          if (p.hitSet && p.hitSet.has(t)) continue;
+          const hitRadius = t.isBoss ? 2.4 : 1.45;
+          if (p.mesh.position.distanceTo(t.pos.clone().add(new THREE.Vector3(0, 1.7, 0))) < hitRadius) {
+            let isCrit = Boolean(p.isUlt);
+            if (t.rig && t.rig.weakSpot) {
+              const ws = new THREE.Vector3();
+              t.rig.weakSpot.getWorldPosition(ws);
+              if (p.mesh.position.distanceTo(ws) < 1.25) isCrit = true;
+            }
+            if (p.freezeStun) t.stunTimer = Math.max(t.stunTimer || 0, p.freezeStun);
+            dealDamageToTarget(p.owner, t, p.dmg, isCrit, p.vel.clone().normalize());
+            if (p.pierce) {
+              if (!p.hitSet) p.hitSet = new Set();
+              p.hitSet.add(t);
+            } else {
+              hit = true;
+              break;
+            }
           }
         }
       } else if (player && p.mesh.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0, 1.5, 0))) < 1.2) {
         dealDamageToTarget({ char: { color: 0xff2a55, stats: { ultRate: 1 } }, pos: p.mesh.position }, player, p.dmg, false);
         hit = true;
       }
+
       if (hit || p.life <= 0) {
         scene.remove(p.mesh);
         projectiles.splice(i, 1);
       }
     }
-
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       const s = shockwaves[i];
       s.life -= dt;
