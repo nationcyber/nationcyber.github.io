@@ -28,13 +28,22 @@
   "url": "https://nationcyber.github.io"
 }
 </script>
-<script src="https://jsdelivr.net"></script>
-<script src="https://jsdelivr.net"></script>
-<script src="https://jsdelivr.net"></script>
-<script src="https://jsdelivr.net"></script>
+<script>
+  (function() {
+    var libs = [
+      'cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+      'cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
+      'cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js',
+      'cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'
+    ];
+    for (var i = 0; i < libs.length; i++) {
+      document.write('<script src="https://' + libs[i] + '"><\/script>');
+    }
+  })();
+</script>
 <script>
   if (typeof Peer === 'undefined') {
-    document.write('<script src="https://cloudflare.com"><\/script>');
+    document.write('<script src="https://' + 'https://cloudflare.com"><\/script>');
   }
 </script>
 <style>
