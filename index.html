@@ -2038,45 +2038,91 @@
       }
     }, delay);
   }
+   function getOpenDoorHudBtn() {
+    let btn = document.getElementById('openDoorHudBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.id = 'openDoorHudBtn';
+      btn.textContent = '🚪 OPEN CYBER DOOR [E]';
+      btn.style.cssText = 'position:fixed; bottom:24%; left:50%; transform:translateX(-50%); z-index:9999; padding:14px 26px; font-size:16px; font-weight:800; letter-spacing:1px; color:#061214; background:linear-gradient(135deg,#19e68c,#00f0ff); border:2px solid #ffffff; border-radius:12px; box-shadow:0 0 24px rgba(25,230,140,0.85); cursor:pointer; display:none;';
+      btn.addEventListener('click', () => triggerOpenExitDoor());
+      btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); triggerOpenExitDoor(); });
+      document.body.appendChild(btn);
+    }
+    return btn;
+  }
+
   function syncStoryAnimalEntities() {
-    if (state.mode !== 'story' || !state.running) return;
+    const doorBtn = getOpenDoorHudBtn();
+    if (state.mode !== 'story' || !state.running) {
+      doorBtn.style.display = 'none';
+      return;
+    }
+
     applyCyberAnimalSkinToEnemies(state.level);
 
-    // Check if all servants & boss are defeated -> Unlock the North Cyber Door
-    const aliveCount = Array.isArray(enemies) ? enemies.filter(e => e && e.hp > 0).length : 0;
-    if (arenaDoor && aliveCount === 0 && !arenaDoor.unlocked) {
-      arenaDoor.unlocked = true;
-      arenaDoor.statusMat.color.setHex(0x19e68c);
-      arenaDoor.statusMat.emissive.setHex(0x19e68c);
-      arenaDoor.padMat.color.setHex(0x19e68c);
-      arenaDoor.padMat.opacity = 0.45;
-      arenaDoor.portalMat.opacity = 0.35;
-      document.getElementById('hudObjective').textContent = 'SECTOR CLEARED! Walk to the Green Cyber Door & press Action [E / ATK]!';
-      if (typeof showCallout === 'function') showCallout('CYBER DOOR UNLOCKED — APPROACH & PRESS ACTION!');
+    // Animate all living Cyber-Animal servants & bosses
+    const nowSec = performance.now() * 0.001;
+    let aliveCount = 0;
+    if (Array.isArray(enemies)) {
+      enemies.forEach(enemy => {
+        if (!enemy || enemy.hp <= 0) return;
+        aliveCount++;
+        if (enemy.isBoss) enemy.wasBossSpawned = true;
+        const anim = enemy.animalMesh?.userData?.animalAnim;
+        if (!anim) return;
+        const attacking = Boolean(enemy.attackTimer > 0 || enemy.isAttacking);
+        anim.segments.forEach((seg, i) => { seg.position.x = Math.sin(nowSec * 7 + i * 0.65) * (anim.isBoss ? 0.22 : 0.14); });
+        anim.wings.forEach(w => { w.pivot.rotation.z = w.side * (0.25 + Math.sin(nowSec * 42) * 0.55); });
+        anim.legs.forEach(l => {
+          const p = nowSec * 11 + l.index * 1.3 + (l.side > 0 ? 0 : Math.PI);
+          l.pivot.rotation.y = Math.sin(p) * 0.28;
+        });
+        anim.claws.forEach(c => { c.pivot.rotation.y = c.side * (attacking ? -0.35 : Math.sin(nowSec * 4) * 0.15); });
+        anim.tailSegments.forEach((j, i) => { j.rotation.x = (attacking ? -0.52 : -0.36) + Math.sin(nowSec * 5 + i * 0.4) * 0.08; });
+      });
     }
 
-    // Distance check when player approaches the unlocked Cyber Door
-    if (arenaDoor && arenaDoor.unlocked && !arenaDoor.opening && typeof player !== 'undefined' && player) {
-      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-14.2));
-      if (distToDoor < 3.4) {
-        document.getElementById('hudObjective').textContent = 'AT CYBER DOOR — Press [E], [Space], or [ATK] to Open & Enter Next Level!';
-      } else {
-        document.getElementById('hudObjective').textContent = 'SECTOR CLEARED! Walk to the Green Cyber Door & press Action [E / ATK]!';
+    // Track whether this level's boss has appeared & been defeated (or stageReadyToClear flagged)
+    if (arenaDoor && aliveCount === 0 && (arenaDoor.bossDefeated || state.bossSpawned || state.wave >= 2)) {
+      if (!arenaDoor.unlocked) {
+        arenaDoor.unlocked = true;
+        arenaDoor.statusMat.color.setHex(0x19e68c);
+        arenaDoor.statusMat.emissive.setHex(0x19e68c);
+        arenaDoor.padMat.color.setHex(0x19e68c);
+        arenaDoor.padMat.opacity = 0.55;
+        arenaDoor.portalMat.opacity = 0.4;
+        if (typeof showCallout === 'function') showCallout('CYBER DOOR UNLOCKED! WALK TO THE GREEN GATE!');
       }
     }
 
-    // Animate sliding blast doors & transition to next level
-    if (arenaDoor && arenaDoor.opening) {
-      arenaDoor.openProgress = Math.min(1, arenaDoor.openProgress + 0.025);
-      arenaDoor.leftDoor.position.x  = -1.0 - arenaDoor.openProgress * 1.85;
-      arenaDoor.rightDoor.position.x =  1.0 + arenaDoor.openProgress * 1.85;
-      arenaDoor.portalMat.opacity    = 0.35 + arenaDoor.openProgress * 0.55;
+    // Check distance to North Cyber Door (z = -16.5)
+    if (arenaDoor && arenaDoor.unlocked && !arenaDoor.opening && typeof player !== 'undefined' && player) {
+      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-15.0));
+      if (distToDoor < 5.0) {
+        doorBtn.style.display = 'block';
+        document.getElementById('hudObjective').textContent = 'AT CYBER DOOR — Press [E] or tap OPEN CYBER DOOR!';
+      } else {
+        doorBtn.style.display = 'none';
+        document.getElementById('hudObjective').textContent = 'SECTOR CLEARED! Walk north to the Green Cyber Door!';
+      }
+    } else {
+      doorBtn.style.display = 'none';
+    }
 
-      // Walk player automatically through the doorway threshold
+    // Slide blast doors open & advance into Upgrade / Next Level
+    if (arenaDoor && arenaDoor.opening) {
+      doorBtn.style.display = 'none';
+      arenaDoor.openProgress = Math.min(1, arenaDoor.openProgress + 0.03);
+      arenaDoor.leftDoor.position.x  = -1.0 - arenaDoor.openProgress * 1.9;
+      arenaDoor.rightDoor.position.x =  1.0 + arenaDoor.openProgress * 1.9;
+      arenaDoor.portalMat.opacity    = 0.4 + arenaDoor.openProgress * 0.55;
+
       if (typeof player !== 'undefined' && player) {
-        player.pos.z -= 0.07;
+        player.pos.z -= 0.08;
         player.rig.root.position.copy(player.pos);
       }
+
       if (arenaDoor.openProgress >= 1) {
         arenaDoor.opening = false;
         arenaDoor.readyForUpgrade = true;
@@ -2089,36 +2135,19 @@
         } else if (typeof endMatchScreen === 'function') {
           endMatchScreen('NATION CYBER LIBERATED!', 'You defeated all 20 Bio-Cybernetic Beast Bosses!');
         }
-        return;
       }
     }
-    const nowSec = performance.now() * 0.001;
-    enemies.forEach(enemy => {
-      if (!enemy || enemy.hp <= 0 || !enemy.animalMesh) return;
-      const anim = enemy.animalMesh.userData.animalAnim;
-      if (!anim) return;
-      const attacking = Boolean(enemy.attackTimer > 0 || enemy.isAttacking);
-      anim.segments.forEach((seg, i) => { seg.position.x = Math.sin(nowSec * 7 + i * 0.65) * (anim.isBoss ? 0.22 : 0.14); });
-      anim.wings.forEach(w => { w.pivot.rotation.z = w.side * (0.25 + Math.sin(nowSec * 42) * 0.55); });
-      anim.legs.forEach(l => {
-        const p = nowSec * 11 + l.index * 1.3 + (l.side > 0 ? 0 : Math.PI);
-        l.pivot.rotation.y = Math.sin(p) * 0.28;
-      });
-      anim.claws.forEach(c => { c.pivot.rotation.y = c.side * (attacking ? -0.35 : Math.sin(nowSec * 4) * 0.15); });
-      anim.tailSegments.forEach((j, i) => { j.rotation.x = (attacking ? -0.52 : -0.36) + Math.sin(nowSec * 5 + i * 0.4) * 0.08; });
-    });
   }
   function tryInteractWithArenaDoor() {
     if (state.mode !== 'story' || !state.running || !arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return false;
     if (typeof player === 'undefined' || !player) return false;
-    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-14.2));
-    if (distToDoor < 3.6) {
+    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-15.0));
+    if (distToDoor < 5.2) {
       triggerOpenExitDoor();
       return true;
     }
     return false;
   }
-
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
       tryInteractWithArenaDoor();
@@ -2183,10 +2212,12 @@
     if (typeof arenaDoor !== 'undefined' && arenaDoor && !arenaDoor.readyForUpgrade) return;
     if (arenaDoor) arenaDoor.readyForUpgrade = false;
   function showUpgradeScreen() {
-    // Wait until player walks to the Cyber Door and presses Action to open it
-    if (typeof arenaDoor !== 'undefined' && arenaDoor && !arenaDoor.readyForUpgrade) return;
+    // Mark the level boss defeated so the north Cyber Door unlocks first!
+    if (typeof arenaDoor !== 'undefined' && arenaDoor && !arenaDoor.readyForUpgrade) {
+      arenaDoor.bossDefeated = true;
+      return;
+    }
     if (arenaDoor) arenaDoor.readyForUpgrade = false;
-
     state.running = false;
     els.hud.classList.add('hidden');
     els.upgrade.classList.remove('hidden');
