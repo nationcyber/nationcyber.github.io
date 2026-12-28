@@ -349,7 +349,8 @@
     parry() { this.tone(1320, 'square', 0.16, 0.16, 660); this.tone(1980, 'sine', 0.22, 0.14, 1500); },
     ultimate() { this.tone(180, 'sawtooth', 0.55, 0.22, 760); this.noise(0.45, 0.2, 500); },
     bossRoar() { this.tone(110, 'sawtooth', 0.65, 0.24, 38); this.noise(0.55, 0.18, 280); },
-    victory() {
+      victory() {
+      if (typeof state !== 'undefined' && state.mode === 'story' && typeof arenaDoor !== 'undefined' && arenaDoor && arenaDoor.bossDefeated && !arenaDoor.opening) return;
       const notes = new Array(523, 659, 784, 1046);
       notes.forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.22, 0.14), i * 110));
     },
@@ -1711,8 +1712,8 @@
       arenaDoor.group.parent.remove(arenaDoor.group);
     }
     const group = new THREE.Group();
-    // Place door inside the north edge of the arena so it is never hidden behind the outer wall
-    group.position.set(0, 0.05, -12.8);
+    // Positioned right at the far north end of the arena floor, standing tall in front of the outer wall
+    group.position.set(0, 0.05, -15.2);
     const frameMat  = new THREE.MeshStandardMaterial({ color: 0x141a29, metalness: 0.85, roughness: 0.25 });
     const panelMat  = new THREE.MeshStandardMaterial({ color: 0x1e2738, metalness: 0.75, roughness: 0.3 });
     const statusMat = new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xff2a55, emissiveIntensity: 1.6 });
@@ -1762,11 +1763,25 @@
       promptShown: false
     };
   }
+  function speakMaleGodVoice(phrase) {
+    if (!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(phrase);
+    const voices = window.speechSynthesis.getVoices();
+    const maleVoice = voices.find(v =>
+      /male|david|mark|daniel|alex|google uk english male|microsoft david|microsoft george/i.test(v.name)
+    ) || voices.find(v => /en/i.test(v.lang));
+    if (maleVoice) utter.voice = maleVoice;
+    utter.pitch = 0.55; // Deep, booming god-like baritone
+    utter.rate  = 0.86; // Measured, authoritative cadence
+    utter.volume = 1.0;
+    window.speechSynthesis.speak(utter);
+  }
+  if ('speechSynthesis' in window) window.speechSynthesis.getVoices(); 
 
   function triggerOpenExitDoor() {
     if (!arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return;
     arenaDoor.opening = true;
-    if (typeof AudioEngine !== 'undefined' && AudioEngine.victory) AudioEngine.victory();
     if (typeof showCallout === 'function') {
       showCallout(state.level >= 20 ? 'FINAL GATE OPENED!' : `ENTERING LEVEL ${state.level + 1}...`);
     }
@@ -2083,7 +2098,7 @@
       });
     }
 
-    // Track whether this level's boss has appeared & been defeated (or stageReadyToClear flagged)
+    // Track whether this level's boss has appeared & been defeated
     if (arenaDoor && aliveCount === 0 && (arenaDoor.bossDefeated || state.bossSpawned || state.wave >= 2)) {
       if (!arenaDoor.unlocked) {
         arenaDoor.unlocked = true;
@@ -2092,13 +2107,14 @@
         arenaDoor.padMat.color.setHex(0x19e68c);
         arenaDoor.padMat.opacity = 0.55;
         arenaDoor.portalMat.opacity = 0.4;
-        if (typeof showCallout === 'function') showCallout('CYBER DOOR UNLOCKED! WALK TO THE GREEN GATE!');
+        speakMaleGodVoice('Congratulations, you can now open the cyber door.');
+        if (typeof showCallout === 'function') showCallout('CONGRATULATIONS — OPEN THE CYBER DOOR!');
       }
     }
 
-    // Check distance to North Cyber Door (z = -16.5)
+    // Check distance to North Cyber Door at the far end (z = -15.2)
     if (arenaDoor && arenaDoor.unlocked && !arenaDoor.opening && typeof player !== 'undefined' && player) {
-      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-12.0));
+      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-14.2));
       if (distToDoor < 5.0) {
         doorBtn.style.display = 'block';
         document.getElementById('hudObjective').textContent = 'AT CYBER DOOR — Press [E] or tap OPEN CYBER DOOR!';
@@ -2141,7 +2157,7 @@
   function tryInteractWithArenaDoor() {
     if (state.mode !== 'story' || !state.running || !arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return false;
     if (typeof player === 'undefined' || !player) return false;
-    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-12.0));
+    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-14.2));
     if (distToDoor < 5.2) {
       triggerOpenExitDoor();
       return true;
