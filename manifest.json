@@ -1,0 +1,19 @@
+{
+  "name": "NATION CYBER",
+  "short_name": "NATION CYBER",
+  "description": "3D Cyber-Arena Fighting Game — 20-Level Bio-Beast Story & 1v1 Online Duels",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#070b14",
+  "theme_color": "#00f0ff",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
