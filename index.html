@@ -1687,12 +1687,90 @@
     { body: 0x140c24, armor: 0x00f5d4, glow: 0xff2a55, eye: 0xffe600 }  // Lvl 20 (Omega Chimera)
   ];
 
+  const BOSS_TIER_TITLES = ['ALPHA', 'PRIME', 'OMEGA', 'APEX'];
+
   function getStoryBrood(lvl) {
     const arcIdx = Math.min(Math.floor((lvl - 1) / 4), ANIMAL_BROODS.length - 1);
     const waveInArc = ((lvl - 1) % 4) + 1;
-    return { ...ANIMAL_BROODS[arcIdx], waveInArc, isBossLevel: waveInArc === 4 };
+    const base = ANIMAL_BROODS[arcIdx];
+    return {
+      ...base,
+      waveInArc,
+      isBossLevel: true, // Every level 1-20 now has a Giant Animal Boss + Baby Servants
+      boss: `${BOSS_TIER_TITLES[waveInArc - 1]} ${base.boss}`
+    };
   }
 
+  // ============================================================================
+  // 3D CYBER-BLAST EXIT DOOR (UNLOCKS AFTER BOSS DEFEAT -> PRESS ACTION TO ENTER)
+  // ============================================================================
+  let arenaDoor = null;
+
+  function createArenaExitDoor() {
+    if (arenaDoor && arenaDoor.group && arenaDoor.group.parent) {
+      arenaDoor.group.parent.remove(arenaDoor.group);
+    }
+    const group = new THREE.Group();
+    group.position.set(0, 0, -16.5);
+
+    const frameMat  = new THREE.MeshStandardMaterial({ color: 0x141a29, metalness: 0.85, roughness: 0.25 });
+    const panelMat  = new THREE.MeshStandardMaterial({ color: 0x1e2738, metalness: 0.75, roughness: 0.3 });
+    const statusMat = new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xff2a55, emissiveIntensity: 1.6 });
+    const portalMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+
+    // Heavy Outer Frame Pillars & Arch
+    const leftPillar  = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.2, 1.1), frameMat);
+    leftPillar.position.set(-2.45, 2.6, 0);
+    const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(0.9, 5.2, 1.1), frameMat);
+    rightPillar.position.set(2.45, 2.6, 0);
+    const topArch     = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.85, 1.2), frameMat);
+    topArch.position.set(0, 5.4, 0);
+
+    // Status Lock Light Bar (Red = Locked, Green = Unlocked)
+    const lockBeacon  = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.24, 0.3), statusMat);
+    lockBeacon.position.set(0, 5.4, 0.52);
+
+    // Sliding Left & Right Blast Door Leaves
+    const leftDoor  = new THREE.Mesh(new THREE.BoxGeometry(2.0, 4.9, 0.45), panelMat);
+    leftDoor.position.set(-1.0, 2.45, 0);
+    const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(2.0, 4.9, 0.45), panelMat);
+    rightDoor.position.set(1.0, 2.45, 0);
+
+    // Glowing Next-Level Portal Inside Doorway
+    const portal = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 4.9), portalMat);
+    portal.position.set(0, 2.45, -0.15);
+
+    // Floor Guide Pad in front of Door
+    const padMat = new THREE.MeshBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.22 });
+    const floorPad = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2), padMat);
+    floorPad.rotation.x = -Math.PI / 2;
+    floorPad.position.set(0, 0.03, 2.1);
+
+    group.add(leftPillar, rightPillar, topArch, lockBeacon, leftDoor, rightDoor, portal, floorPad);
+    worldGroup.add(group);
+
+    arenaDoor = {
+      group,
+      leftDoor,
+      rightDoor,
+      statusMat,
+      portalMat,
+      padMat,
+      unlocked: false,
+      opening: false,
+      openProgress: 0,
+      promptShown: false
+    };
+  }
+
+  function triggerOpenExitDoor() {
+    if (!arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return;
+    arenaDoor.opening = true;
+    if (typeof AudioEngine !== 'undefined' && AudioEngine.victory) AudioEngine.victory();
+    if (typeof showCallout === 'function') {
+      showCallout(state.level >= 20 ? 'FINAL GATE OPENED!' : `ENTERING LEVEL ${state.level + 1}...`);
+    }
+  }
   function buildCyberAnimalModel(species, isBoss = false, lvl = 1) {
     const pal = LEVEL_ANIMAL_PALETTES[(Math.max(1, lvl) - 1) % LEVEL_ANIMAL_PALETTES.length];
     const root = new THREE.Group();
@@ -1856,6 +1934,7 @@
     clearEntities();
     if (!scene.children.includes(worldGroup)) scene.add(worldGroup);
     buildArena(lvl);
+    createArenaExitDoor();
     const biomeName = BIOMES[(lvl - 1) % BIOMES.length].name;
     player = createFighter(state.p1Char, false);
     camera.position.set(player.pos.x + 1.4, 5.4, player.pos.z + 9.2);
@@ -1863,10 +1942,8 @@
     document.getElementById('p2Hud').classList.add('hidden');
     document.getElementById('bossHud').classList.add('hidden');
     const brood = getStoryBrood(lvl);
-    document.getElementById('hudStageTitle').textContent = `LEVEL ${lvl} / 20 — ${brood.arc}${brood.isBossLevel ? ' (APEX BEAST BOSS)' : ''}`;
-    document.getElementById('hudObjective').textContent = brood.isBossLevel
-      ? `Defeat Giant ${brood.boss} & its ${brood.baby} swarm!`
-      : `Eliminate the ${brood.baby} swarm!`;
+    document.getElementById('hudStageTitle').textContent = `LEVEL ${lvl} / 20 — ${brood.arc}`;
+    document.getElementById('hudObjective').textContent = `Defeat ${brood.boss} & ${brood.baby}s to unlock the Cyber Door!`;
     spawnServantWave(lvl);
     applyCyberAnimalSkinToEnemies(lvl);
     state.running = true;
@@ -1961,9 +2038,56 @@
       }
     }, delay);
   }
-    function syncStoryAnimalEntities() {
+  function syncStoryAnimalEntities() {
     if (state.mode !== 'story' || !state.running) return;
     applyCyberAnimalSkinToEnemies(state.level);
+
+    // Check if all servants & boss are defeated -> Unlock the North Cyber Door
+    const aliveCount = Array.isArray(enemies) ? enemies.filter(e => e && e.hp > 0).length : 0;
+    if (arenaDoor && aliveCount === 0 && !arenaDoor.unlocked) {
+      arenaDoor.unlocked = true;
+      arenaDoor.statusMat.color.setHex(0x19e68c);
+      arenaDoor.statusMat.emissive.setHex(0x19e68c);
+      arenaDoor.padMat.color.setHex(0x19e68c);
+      arenaDoor.padMat.opacity = 0.45;
+      arenaDoor.portalMat.opacity = 0.35;
+      document.getElementById('hudObjective').textContent = 'SECTOR CLEARED! Walk to the Green Cyber Door & press Action [E / ATK]!';
+      if (typeof showCallout === 'function') showCallout('CYBER DOOR UNLOCKED — APPROACH & PRESS ACTION!');
+    }
+
+    // Distance check when player approaches the unlocked Cyber Door
+    if (arenaDoor && arenaDoor.unlocked && !arenaDoor.opening && typeof player !== 'undefined' && player) {
+      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-14.2));
+      if (distToDoor < 3.4) {
+        document.getElementById('hudObjective').textContent = 'AT CYBER DOOR — Press [E], [Space], or [ATK] to Open & Enter Next Level!';
+      } else {
+        document.getElementById('hudObjective').textContent = 'SECTOR CLEARED! Walk to the Green Cyber Door & press Action [E / ATK]!';
+      }
+    }
+
+    // Animate sliding blast doors & transition to next level
+    if (arenaDoor && arenaDoor.opening) {
+      arenaDoor.openProgress = Math.min(1, arenaDoor.openProgress + 0.025);
+      arenaDoor.leftDoor.position.x  = -1.0 - arenaDoor.openProgress * 1.85;
+      arenaDoor.rightDoor.position.x =  1.0 + arenaDoor.openProgress * 1.85;
+      arenaDoor.portalMat.opacity    = 0.35 + arenaDoor.openProgress * 0.55;
+
+      // Walk player automatically through the doorway threshold
+      if (typeof player !== 'undefined' && player) {
+        player.pos.z -= 0.07;
+        player.rig.root.position.copy(player.pos);
+      }
+
+      if (arenaDoor.openProgress >= 1) {
+        arenaDoor.opening = false;
+        if (state.level < 20) {
+          startStoryLevel(state.level + 1);
+        } else if (typeof endMatchScreen === 'function') {
+          endMatchScreen('NATION CYBER LIBERATED!', 'You defeated all 20 Bio-Cybernetic Beast Bosses!');
+        }
+        return;
+      }
+    }
     const nowSec = performance.now() * 0.001;
     enemies.forEach(enemy => {
       if (!enemy || enemy.hp <= 0 || !enemy.animalMesh) return;
@@ -1980,6 +2104,28 @@
       anim.tailSegments.forEach((j, i) => { j.rotation.x = (attacking ? -0.52 : -0.36) + Math.sin(nowSec * 5 + i * 0.4) * 0.08; });
     });
   }
+  function tryInteractWithArenaDoor() {
+    if (state.mode !== 'story' || !state.running || !arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return false;
+    if (typeof player === 'undefined' || !player) return false;
+    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-14.2));
+    if (distToDoor < 3.6) {
+      triggerOpenExitDoor();
+      return true;
+    }
+    return false;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
+      tryInteractWithArenaDoor();
+    }
+  });
+
+  ['btnAtk', 'btnBlk', 'mobileAtk', 'mobileBlk'].forEach(btnId => {
+    document.getElementById(btnId)?.addEventListener('pointerdown', () => {
+      tryInteractWithArenaDoor();
+    });
+  });
 
   function initTournament() {
     const pool = [...CHARACTERS, CHARACTERS[0], CHARACTERS[2]].sort(() => Math.random() - 0.5);
