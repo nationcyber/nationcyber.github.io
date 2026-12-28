@@ -2077,11 +2077,15 @@
         player.pos.z -= 0.07;
         player.rig.root.position.copy(player.pos);
       }
-
       if (arenaDoor.openProgress >= 1) {
         arenaDoor.opening = false;
+        arenaDoor.readyForUpgrade = true;
         if (state.level < 20) {
-          startStoryLevel(state.level + 1);
+          if (typeof showUpgradeScreen === 'function') {
+            showUpgradeScreen();
+          } else {
+            startStoryLevel(state.level + 1);
+          }
         } else if (typeof endMatchScreen === 'function') {
           endMatchScreen('NATION CYBER LIBERATED!', 'You defeated all 20 Bio-Cybernetic Beast Bosses!');
         }
@@ -2176,7 +2180,13 @@
       showTournamentBracket();
     }
   }
+    if (typeof arenaDoor !== 'undefined' && arenaDoor && !arenaDoor.readyForUpgrade) return;
+    if (arenaDoor) arenaDoor.readyForUpgrade = false;
   function showUpgradeScreen() {
+    // Wait until player walks to the Cyber Door and presses Action to open it
+    if (typeof arenaDoor !== 'undefined' && arenaDoor && !arenaDoor.readyForUpgrade) return;
+    if (arenaDoor) arenaDoor.readyForUpgrade = false;
+
     state.running = false;
     els.hud.classList.add('hidden');
     els.upgrade.classList.remove('hidden');
