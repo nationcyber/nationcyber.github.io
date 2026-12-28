@@ -1646,6 +1646,184 @@
     canvas.style.visibility = 'visible';
     canvas.style.opacity = '1';
   }
+    const ANIMAL_BROODS = [
+    { species: 'viper',    arc: 'VIPER BREACH',       baby: 'Hatchling Viper', boss: 'TITAN COBRA-X',  ability: 'venom_lunge'  },
+    { species: 'hornet',   arc: 'HORNET HIVE',        baby: 'Drone Wasp',      boss: 'QUEEN VESPRA',   ability: 'stinger_dive' },
+    { species: 'spider',   arc: 'ARACHNID CORE',      baby: 'Cyber Spiderling',boss: 'ARACHNO-PRIME',  ability: 'web_slam'     },
+    { species: 'scorpion', arc: 'SCORPION FOUNDRY',   baby: 'Stinger Larva',   boss: 'MECHA-SCORPIO',  ability: 'tail_laser'   },
+    { species: 'chimera',  arc: 'APEX CHIMERA VAULT', baby: 'Hybrid Hatchling',boss: 'OMEGA CHIMERA',  ability: 'chimera_nova' }
+  ];
+
+  const ANIMAL_PALETTES = {
+    viper:    { body: 0x102820, armor: 0x19e68c, glow: 0x39ff14, eye: 0xff2a55 },
+    hornet:   { body: 0x1c1810, armor: 0xffb703, glow: 0xff9d2e, eye: 0x00f0ff },
+    spider:   { body: 0x161224, armor: 0x9d4edd, glow: 0xff2a55, eye: 0xff0033 },
+    scorpion: { body: 0x241216, armor: 0xff3b5c, glow: 0xff6b00, eye: 0x00f0ff },
+    chimera:  { body: 0x121622, armor: 0x00f0ff, glow: 0xff2a55, eye: 0xffd166 }
+  };
+
+  function getStoryBrood(lvl) {
+    const arcIdx = Math.min(Math.floor((lvl - 1) / 4), ANIMAL_BROODS.length - 1);
+    const waveInArc = ((lvl - 1) % 4) + 1; // 1-3 = baby servants, 4 = Giant Apex Boss
+    return { ...ANIMAL_BROODS[arcIdx], waveInArc, isBossLevel: waveInArc === 4 };
+  }
+
+  function buildCyberAnimalModel(species, isBoss = false) {
+    const pal = ANIMAL_PALETTES[species] || ANIMAL_PALETTES.viper;
+    const root = new THREE.Group();
+    const bodyMat  = new THREE.MeshStandardMaterial({ color: pal.body, metalness: 0.72, roughness: 0.28 });
+    const armorMat = new THREE.MeshStandardMaterial({ color: pal.armor, emissive: pal.glow, emissiveIntensity: isBoss ? 0.38 : 0.16, metalness: 0.8, roughness: 0.22 });
+    const glowMat  = new THREE.MeshStandardMaterial({ color: pal.glow, emissive: pal.glow, emissiveIntensity: isBoss ? 1.4 : 0.9, roughness: 0.15 });
+    const eyeMat   = new THREE.MeshStandardMaterial({ color: pal.eye, emissive: pal.eye, emissiveIntensity: 1.6 });
+
+    const anim = { species, isBoss, segments: [], legs: [], wings: [], tailSegments: [], claws: [] };
+
+    if (species === 'viper' || species === 'chimera') {
+      const count = species === 'chimera' ? 7 : 9;
+      for (let i = 0; i < count; i++) {
+        const r = (species === 'chimera' ? 0.48 : 0.36) * (1 - (i / count) * 0.65);
+        const geo = new THREE.SphereGeometry(r, 12, 10);
+        geo.scale(1.1, 0.85, 1.35);
+        const seg = new THREE.Mesh(geo, i % 2 === 0 ? bodyMat : armorMat);
+        seg.position.set(0, r * 0.85, -i * (r * 1.45));
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, r * 0.7, r * 0.8), glowMat);
+        fin.position.set(0, r * 0.85, 0);
+        seg.add(fin);
+        root.add(seg);
+        anim.segments.push(seg);
+      }
+      const head = new THREE.Group();
+      head.position.set(0, 0.65, 0.35);
+      const skull = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.36, 0.75), bodyMat);
+      const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.35, 0.14, 12), armorMat);
+      hood.rotation.x = Math.PI * 0.38;
+      hood.position.set(0, 0.05, -0.18);
+      head.add(skull, hood);
+      [-0.18, 0.18].forEach(s => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), eyeMat);
+        eye.position.set(s, 0.08, 0.32);
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.22, 6), glowMat);
+        fang.rotation.x = Math.PI;
+        fang.position.set(s * 0.7, -0.22, 0.34);
+        head.add(eye, fang);
+      });
+      root.add(head);
+    }
+
+    if (species === 'hornet' || species === 'chimera') {
+      const yOff = species === 'chimera' ? 1.15 : 1.05;
+      const thorax = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), bodyMat);
+      thorax.position.set(0, yOff, 0.1);
+      const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 12), armorMat);
+      abdomen.scale.set(0.95, 0.95, 1.55);
+      abdomen.position.set(0, yOff - 0.12, -0.75);
+      const stinger = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 8), glowMat);
+      stinger.rotation.x = -Math.PI * 0.55;
+      stinger.position.set(0, yOff - 0.25, -1.55);
+      root.add(thorax, abdomen, stinger);
+
+      const wingMat = new THREE.MeshStandardMaterial({ color: pal.glow, emissive: pal.glow, emissiveIntensity: 0.45, transparent: true, opacity: 0.48, side: THREE.DoubleSide });
+      [-1, 1].forEach(side => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.28, yOff + 0.32, 0.05);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.02, 0.36), wingMat);
+        blade.position.set(side * 0.58, 0, -0.08);
+        pivot.add(blade);
+        root.add(pivot);
+        anim.wings.push({ pivot, side });
+      });
+    }
+
+    if (species === 'spider') {
+      const cephalo = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 10), bodyMat);
+      cephalo.scale.set(1.15, 0.75, 1.25);
+      cephalo.position.set(0, 0.55, 0.35);
+      const abdomen = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 12), armorMat);
+      abdomen.scale.set(1.1, 0.9, 1.3);
+      abdomen.position.set(0, 0.72, -0.58);
+      root.add(cephalo, abdomen);
+      for (let i = 0; i < 4; i++) {
+        [-1, 1].forEach(side => {
+          const pivot = new THREE.Group();
+          pivot.position.set(side * 0.38, 0.55, 0.45 - i * 0.24);
+          const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.75, 6), armorMat);
+          upper.position.set(side * 0.32, 0.22, 0);
+          upper.rotation.z = -side * 0.95;
+          const lower = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.85, 6), glowMat);
+          lower.position.set(side * 0.68, -0.18, 0);
+          lower.rotation.z = side * 0.22;
+          pivot.add(upper, lower);
+          root.add(pivot);
+          anim.legs.push({ pivot, side, index: i });
+        });
+      }
+    }
+
+    if (species === 'scorpion' || species === 'chimera') {
+      const carapace = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.42, 1.25), armorMat);
+      carapace.position.set(0, 0.55, 0);
+      root.add(carapace);
+      [-1, 1].forEach(side => {
+        const pivot = new THREE.Group();
+        pivot.position.set(side * 0.52, 0.52, 0.55);
+        const pincer = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.58, 6), glowMat);
+        pincer.rotation.x = Math.PI * 0.5;
+        pincer.position.set(side * 0.12, 0, 0.45);
+        pivot.add(pincer);
+        root.add(pivot);
+        anim.claws.push({ pivot, side });
+      });
+      let parentJoint = root;
+      for (let t = 0; t < 5; t++) {
+        const joint = new THREE.Group();
+        joint.position.set(0, t === 0 ? 0.68 : 0.34, t === 0 ? -0.62 : 0.08);
+        joint.rotation.x = -0.36;
+        const seg = new THREE.Mesh(new THREE.SphereGeometry(0.18 - t * 0.015, 8, 8), t % 2 === 0 ? armorMat : bodyMat);
+        seg.position.set(0, 0.16, 0);
+        joint.add(seg);
+        parentJoint.add(joint);
+        anim.tailSegments.push(joint);
+        parentJoint = joint;
+      }
+      const laserTip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.48, 8), glowMat);
+      laserTip.rotation.x = Math.PI * 0.72;
+      laserTip.position.set(0, 0.25, 0.18);
+      parentJoint.add(laserTip);
+    }
+
+    const scale = isBoss ? 2.25 : 0.46;
+    root.scale.set(scale, scale, scale);
+    root.userData.animalAnim = anim;
+    return root;
+  }
+
+  function applyCyberAnimalSkinToEnemies(lvl) {
+    const brood = getStoryBrood(lvl);
+    const baseTypes = ['viper', 'hornet', 'spider', 'scorpion'];
+    if (typeof enemies === 'undefined' || !Array.isArray(enemies)) return;
+
+    enemies.forEach((enemy, idx) => {
+      if (!enemy || enemy.animalSkinned) return;
+      enemy.animalSkinned = true;
+      const isBoss = Boolean(enemy.isBoss);
+      const sp = brood.species === 'chimera' && !isBoss ? baseTypes[idx % baseTypes.length] : brood.species;
+      const animalGroup = buildCyberAnimalModel(sp, isBoss);
+
+      if (enemy.rig && enemy.rig.root) {
+        // Hide old humanoid sub-meshes and mount the 3D Cyber-Animal onto the enemy's root
+        enemy.rig.root.children.forEach(child => { child.visible = false; });
+        enemy.rig.root.add(animalGroup);
+      }
+      enemy.animalMesh = animalGroup;
+      enemy.animalAbility = isBoss ? brood.ability : null;
+      enemy.name = isBoss ? brood.boss : brood.baby;
+      if (isBoss) {
+        const bossNameEl = document.getElementById('bossName');
+        if (bossNameEl) bossNameEl.textContent = brood.boss;
+      }
+    });
+  }
+
   function startStoryLevel(lvl) {
     hideAllScreens();
     state.level = lvl;
@@ -1659,8 +1837,13 @@
     camera.lookAt(player.pos.x, 2.2, player.pos.z - 4);
     document.getElementById('p2Hud').classList.add('hidden');
     document.getElementById('bossHud').classList.add('hidden');
-    document.getElementById('hudStageTitle').textContent = `LEVEL ${lvl} / 20 — ${biomeName}${state.martialOnly ? ' (MARTIAL DUEL)' : ''}`;
+    const brood = getStoryBrood(lvl);
+    document.getElementById('hudStageTitle').textContent = `LEVEL ${lvl} / 20 — ${brood.arc}${brood.isBossLevel ? ' (APEX BEAST BOSS)' : ''}`;
+    document.getElementById('hudObjective').textContent = brood.isBossLevel
+      ? `Defeat Giant ${brood.boss} & its ${brood.baby} swarm!`
+      : `Eliminate the ${brood.baby} swarm!`;
     spawnServantWave(lvl);
+    applyCyberAnimalSkinToEnemies(lvl);
     state.running = true;
     els.hud.classList.remove('hidden');
     els.menuReturnBtn.classList.remove('hidden');
@@ -1753,6 +1936,26 @@
       }
     }, delay);
   }
+    function syncStoryAnimalEntities() {
+    if (state.mode !== 'story' || !state.running) return;
+    applyCyberAnimalSkinToEnemies(state.level);
+    const nowSec = performance.now() * 0.001;
+    enemies.forEach(enemy => {
+      if (!enemy || enemy.hp <= 0 || !enemy.animalMesh) return;
+      const anim = enemy.animalMesh.userData.animalAnim;
+      if (!anim) return;
+      const attacking = Boolean(enemy.attackTimer > 0 || enemy.isAttacking);
+      anim.segments.forEach((seg, i) => { seg.position.x = Math.sin(nowSec * 7 + i * 0.65) * (anim.isBoss ? 0.22 : 0.14); });
+      anim.wings.forEach(w => { w.pivot.rotation.z = w.side * (0.25 + Math.sin(nowSec * 42) * 0.55); });
+      anim.legs.forEach(l => {
+        const p = nowSec * 11 + l.index * 1.3 + (l.side > 0 ? 0 : Math.PI);
+        l.pivot.rotation.y = Math.sin(p) * 0.28;
+      });
+      anim.claws.forEach(c => { c.pivot.rotation.y = c.side * (attacking ? -0.35 : Math.sin(nowSec * 4) * 0.15); });
+      anim.tailSegments.forEach((j, i) => { j.rotation.x = (attacking ? -0.52 : -0.36) + Math.sin(nowSec * 5 + i * 0.4) * 0.08; });
+    });
+  }
+
   function initTournament() {
     const pool = [...CHARACTERS, CHARACTERS[0], CHARACTERS[2]].sort(() => Math.random() - 0.5);
     if (!pool.includes(state.p1Char)) pool[0] = state.p1Char;
@@ -2161,6 +2364,7 @@
     requestAnimationFrame(animate);
     const rawDt = Math.min(0.05, (now - lastTime) / 1000);
     lastTime = now;
+    if (typeof syncStoryAnimalEntities === 'function') syncStoryAnimalEntities();
     torchLights.forEach((l, idx) => { l.intensity = 1.65 + Math.sin(now * 0.008 + idx) * 0.35; });
     if (!state.running) {
       previewScenes.forEach(p => {
