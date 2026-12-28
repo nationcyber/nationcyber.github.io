@@ -349,8 +349,9 @@
     parry() { this.tone(1320, 'square', 0.16, 0.16, 660); this.tone(1980, 'sine', 0.22, 0.14, 1500); },
     ultimate() { this.tone(180, 'sawtooth', 0.55, 0.22, 760); this.noise(0.45, 0.2, 500); },
     bossRoar() { this.tone(110, 'sawtooth', 0.65, 0.24, 38); this.noise(0.55, 0.18, 280); },
-      victory() {
-      if (typeof state !== 'undefined' && state.mode === 'story' && typeof arenaDoor !== 'undefined' && arenaDoor && arenaDoor.bossDefeated && !arenaDoor.opening) return;
+    victory() {
+      // Mute old victory synth in Story Mode so the Male God Voice speaks cleanly
+      if (typeof state !== 'undefined' && state.mode === 'story' && typeof arenaDoor !== 'undefined' && arenaDoor) return;
       const notes = new Array(523, 659, 784, 1046);
       notes.forEach((f, i) => setTimeout(() => this.tone(f, 'triangle', 0.22, 0.14), i * 110));
     },
@@ -1763,22 +1764,44 @@
       promptShown: false
     };
   }
+  let cachedGodVoice = null;
+  function loadGodVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return;
+    cachedGodVoice =
+      voices.find(v => /microsoft david|microsoft george|microsoft mark|google uk english male|daniel|alex|fred|male/i.test(v.name)) ||
+      voices.find(v => /en-gb|en-us|en/i.test(v.lang) && !/female|zira|hazel|susan|samantha|victoria|karen|moira|tessa/i.test(v.name)) ||
+      voices.find(v => /en/i.test(v.lang)) ||
+      voices[0];
+  }
+  if ('speechSynthesis' in window) {
+    loadGodVoice();
+    window.speechSynthesis.onvoiceschanged = loadGodVoice;
+    // Unlock speech engine on first user click/tap
+    window.addEventListener('pointerdown', () => {
+      loadGodVoice();
+      if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    }, { once: true });
+  }
+
   function speakMaleGodVoice(phrase) {
     if (!('speechSynthesis' in window)) return;
+    loadGodVoice();
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(phrase);
-    const voices = window.speechSynthesis.getVoices();
-    const maleVoice = voices.find(v =>
-      /male|david|mark|daniel|alex|google uk english male|microsoft david|microsoft george/i.test(v.name)
-    ) || voices.find(v => /en/i.test(v.lang));
-    if (maleVoice) utter.voice = maleVoice;
-    utter.pitch = 0.55; // Deep, booming god-like baritone
-    utter.rate  = 0.86; // Measured, authoritative cadence
-    utter.volume = 1.0;
-    window.speechSynthesis.speak(utter);
-  }
-  if ('speechSynthesis' in window) window.speechSynthesis.getVoices(); 
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
 
+    // Keep reference on window so Chrome garbage collector never cuts off speech mid-sentence
+    window._godUtterance = new SpeechSynthesisUtterance(phrase);
+    if (cachedGodVoice) window._godUtterance.voice = cachedGodVoice;
+    window._godUtterance.pitch = 0.45;  // Extra-deep booming Male God tone
+    window._godUtterance.rate  = 0.84;  // Slow, commanding delivery
+    window._godUtterance.volume = 1.0;
+
+    setTimeout(() => {
+      window.speechSynthesis.speak(window._godUtterance);
+    }, 60);
+  }
   function triggerOpenExitDoor() {
     if (!arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return;
     arenaDoor.opening = true;
