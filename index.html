@@ -1711,8 +1711,8 @@
       arenaDoor.group.parent.remove(arenaDoor.group);
     }
     const group = new THREE.Group();
-    group.position.set(0, 0, -16.5);
-
+    // Place door inside the north edge of the arena so it is never hidden behind the outer wall
+    group.position.set(0, 0.05, -12.8);
     const frameMat  = new THREE.MeshStandardMaterial({ color: 0x141a29, metalness: 0.85, roughness: 0.25 });
     const panelMat  = new THREE.MeshStandardMaterial({ color: 0x1e2738, metalness: 0.75, roughness: 0.3 });
     const statusMat = new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0xff2a55, emissiveIntensity: 1.6 });
@@ -1747,7 +1747,7 @@
     floorPad.position.set(0, 0.03, 2.1);
 
     group.add(leftPillar, rightPillar, topArch, lockBeacon, leftDoor, rightDoor, portal, floorPad);
-    worldGroup.add(group);
+    scene.add(group);
 
     arenaDoor = {
       group,
@@ -1953,8 +1953,8 @@
     state.paused = false;
     pauseBtn.textContent = '⏸ Pause';
   }
-
   function startPvPMatch(c1, c2, isAI, titleLabel, resetSeries = true) {
+    if (arenaDoor && arenaDoor.group) { scene.remove(arenaDoor.group); arenaDoor = null; }
     hideAllScreens();
     state.martialOnly = true;
     state.slowMo = 0;
@@ -2098,7 +2098,7 @@
 
     // Check distance to North Cyber Door (z = -16.5)
     if (arenaDoor && arenaDoor.unlocked && !arenaDoor.opening && typeof player !== 'undefined' && player) {
-      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-15.0));
+      const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-12.0));
       if (distToDoor < 5.0) {
         doorBtn.style.display = 'block';
         document.getElementById('hudObjective').textContent = 'AT CYBER DOOR — Press [E] or tap OPEN CYBER DOOR!';
@@ -2141,7 +2141,7 @@
   function tryInteractWithArenaDoor() {
     if (state.mode !== 'story' || !state.running || !arenaDoor || !arenaDoor.unlocked || arenaDoor.opening) return false;
     if (typeof player === 'undefined' || !player) return false;
-    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-15.0));
+    const distToDoor = Math.hypot(player.pos.x - 0, player.pos.z - (-12.0));
     if (distToDoor < 5.2) {
       triggerOpenExitDoor();
       return true;
