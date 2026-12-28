@@ -1,0 +1,61 @@
+<svg xmlns="http://w3.org" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="42%" r="65%">
+      <stop offset="0%" stop-color="#132642"/>
+      <stop offset="65%" stop-color="#09101f"/>
+      <stop offset="100%" stop-color="#04070e"/>
+    </radialGradient>
+    <linearGradient id="neonCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="50%" stop-color="#19e68c"/>
+      <stop offset="100%" stop-color="#0096ff"/>
+    </linearGradient>
+    <linearGradient id="crimsonGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff2a55"/>
+      <stop offset="100%" stop-color="#ff8800"/>
+    </linearGradient>
+    <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background Tile -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)"/>
+
+  <!-- Subtle Cyber Grid Lines -->
+  <g stroke="#00f0ff" stroke-opacity="0.1" stroke-width="2">
+    <line x1="0" y1="128" x2="512" y2="128"/>
+    <line x1="0" y1="256" x2="512" y2="256"/>
+    <line x1="0" y1="384" x2="512" y2="384"/>
+    <line x1="128" y1="0" x2="128" y2="512"/>
+    <line x1="256" y1="0" x2="256" y2="512"/>
+    <line x1="384" y1="0" x2="384" y2="512"/>
+  </g>
+
+  <!-- Outer Hexagonal Cyber Shield -->
+  <polygon points="256,36 446,146 446,366 256,476 66,366 66,146"
+           fill="none" stroke="url(#neonCyan)" stroke-width="10" filter="url(#glow)"/>
+  <polygon points="256,58 426,156 426,356 256,454 86,356 86,156"
+           fill="#0a1426" fill-opacity="0.72" stroke="#00f0ff" stroke-opacity="0.35" stroke-width="3"/>
+
+  <!-- Cyber Helmet / Visor Silhouette -->
+  <path d="M168,185 L256,122 L344,185 L332,272 L256,315 L180,272 Z"
+        fill="#101c33" stroke="url(#neonCyan)" stroke-width="6"/>
+
+  <!-- Glowing Crimson-Gold Battle Visor -->
+  <polygon points="184,208 248,224 248,244 190,232" fill="url(#crimsonGlow)" filter="url(#glow)"/>
+  <polygon points="328,208 264,224 264,244 322,232" fill="url(#crimsonGlow)" filter="url(#glow)"/>
+
+  <!-- Bold "NC" Monogram Emblem -->
+  <g font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="88" text-anchor="middle" filter="url(#glow)">
+    <text x="256" y="388" fill="url(#neonCyan)" letter-spacing="4">NC</text>
+  </g>
+
+  <!-- Bottom Subtitle -->
+  <text x="256" y="424" font-family="Arial, sans-serif" font-weight="800" font-size="20"
+        fill="#ffffff" fill-opacity="0.88" text-anchor="middle" letter-spacing="5">NATION CYBER</text>
+</svg>
