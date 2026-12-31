@@ -1,5 +1,5 @@
-const CACHE_NAME = 'nation-cyber-v2';
-const CORE_ASSETS = ['/', '/index.html', '/manifest.json', '/icon-512.png', '/icon.svg'];
+const CACHE_NAME = 'nation-cyber-v3';
+const CORE_ASSETS = ['/', '/index.html', '/manifest.json'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -18,28 +18,16 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  const url = e.request.url;
-  // Cache-first for heavy 3D character models (.glb/.gltf) & Three.js libraries so fighters load instantly
-  if (/\.(glb|gltf|bin|js|woff2?)(\?|$)/i.test(url)) {
-    e.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(e.request);
-        if (cached) return cached;
-        const fresh = await fetch(e.request);
-        if (fresh && (fresh.ok || fresh.type === 'opaque')) {
-          cache.put(e.request, fresh.clone()).catch(() => {});
-        }
-        return fresh;
-      })
-    );
-    return;
-  }
+  if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
 
-  // Network-first with cache fallback for HTML & manifest
+  // Only cache same-origin files (never cache cross-origin .glb files as opaque responses)
+  if (url.origin !== self.location.origin) return;
+
   e.respondWith(
     fetch(e.request)
       .then((res) => {
-        if (res && res.ok && e.request.method === 'GET') {
+        if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(e.request, copy)).catch(() => {});
         }
