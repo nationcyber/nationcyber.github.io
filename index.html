@@ -33,51 +33,7 @@
   "playMode": ["SinglePlayer", "MultiPlayer"],
   "gamePlatform": "Web Browser",
   "url": "https://nationcyber.github.io"
-}
-// ============================================================================
-// PWA APP INSTALLER (NO PLAY STORE / APP STORE REQUIRED)
-// ============================================================================
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  });
-}
-let deferredInstallPrompt = null;
-const isStandaloneApp = window.matchMedia('(display-mode: fullscreen)').matches ||
-                        window.matchMedia('(display-mode: standalone)').matches ||
-                        window.navigator.standalone === true;
-
-const installBtn = document.createElement('button');
-installBtn.id = 'pwaInstallBtn';
-installBtn.textContent = '📲 INSTALL GAME APP';
-installBtn.style.cssText = 'position:fixed; top:14px; right:14px; z-index:9999; padding:10px 18px; font-size:13px; font-weight:800; letter-spacing:0.8px; color:#061214; background:linear-gradient(135deg,#00f0ff,#19e68c); border:1px solid #ffffff; border-radius:10px; box-shadow:0 0 18px rgba(0,240,255,0.65); cursor:pointer; display:' + (isStandaloneApp ? 'none' : 'block') + ';';
-document.body.appendChild(installBtn);
-
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
-  installBtn.style.display = 'block';
-});
-
-installBtn.addEventListener('click', async () => {
-  if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    if (outcome === 'accepted') installBtn.style.display = 'none';
-    deferredInstallPrompt = null;
-  } else {
-    const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    alert(
-      isIOS
-        ? 'To install NATION CYBER on iPhone/iPad:\n1. Tap the Share button (⍐) at the bottom of Safari.\n2. Scroll down and tap "Add to Home Screen".'
-        : 'To install NATION CYBER:\nClick your browser menu (⋮ or ⋯) at the top-right and select "Install NATION CYBER" or "Install App" (or launch it directly from your Home Screen / Desktop if already installed).'
-    );
-  }
-});
-
-window.addEventListener('appinstalled', () => {
-  installBtn.style.display = 'none';
-});
+}  
 </script>
 <script>
   (function() {
@@ -3147,6 +3103,53 @@ window.addEventListener('appinstalled', () => {
     e.target.textContent = AudioEngine.muted ? '🔇 Audio: OFF' : '🔊 Audio: ON';
   };
   }
+})();
+</script>
+
+<button id="pwaInstallBtn" style="position:fixed; top:14px; right:14px; z-index:99999; padding:10px 18px; font-size:13px; font-weight:800; letter-spacing:0.8px; color:#061214; background:linear-gradient(135deg,#00f0ff,#19e68c); border:2px solid #ffffff; border-radius:10px; box-shadow:0 0 18px rgba(0,240,255,0.75); cursor:pointer;">
+  📲 INSTALL GAME APP
+</button>
+
+<script>
+(function() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  let installPromptEvent = null;
+  const btn = document.getElementById('pwaInstallBtn');
+  const isInstalled = window.matchMedia('(display-mode: fullscreen)').matches ||
+                      window.matchMedia('(display-mode: standalone)').matches ||
+                      window.navigator.standalone === true;
+
+  if (isInstalled && btn) btn.style.display = 'none';
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    installPromptEvent = e;
+    if (btn) btn.style.display = 'block';
+  });
+
+  if (btn) {
+    btn.addEventListener('click', async () => {
+      if (installPromptEvent) {
+        installPromptEvent.prompt();
+        const choice = await installPromptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') btn.style.display = 'none';
+        installPromptEvent = null;
+      } else {
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        alert(
+          isIOS
+            ? 'To install NATION CYBER on iPhone/iPad:\n1. Tap the Share button (⍐) in Safari.\n2. Tap "Add to Home Screen".'
+            : 'To install NATION CYBER:\nOpen your browser menu (⋮ or ⋯ at the top-right) and click "Install NATION CYBER" or "Install App".'
+        );
+      }
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    if (btn) btn.style.display = 'none';
+  });
 })();
 </script>
 </body>
